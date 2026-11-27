@@ -4,14 +4,16 @@
 package jooq.routines;
 
 
+import javax.annotation.processing.Generated;
+
 import jooq.Public;
+
 import org.jooq.Field;
 import org.jooq.Parameter;
 import org.jooq.impl.AbstractRoutine;
+import org.jooq.impl.DSL;
 import org.jooq.impl.Internal;
 import org.jooq.impl.SQLDataType;
-
-import javax.annotation.processing.Generated;
 
 
 /**
@@ -26,23 +28,23 @@ import javax.annotation.processing.Generated;
 @SuppressWarnings({ "all", "unchecked", "rawtypes", "this-escape" })
 public class Unaccent2 extends AbstractRoutine<String> {
 
-    private static final long serialVersionUID = 1142862142;
+    private static final long serialVersionUID = 30181583;
 
     /**
      * The parameter <code>public.unaccent.RETURN_VALUE</code>.
      */
-    public static final Parameter<String> RETURN_VALUE = Internal.createParameter("RETURN_VALUE", SQLDataType.CLOB, false, false);
+    public static final Parameter<String> RETURN_VALUE = Internal.createParameter("RETURN_VALUE", SQLDataType.CLOB, false);
 
     /**
      * The parameter <code>public.unaccent._1</code>.
      */
-    public static final Parameter<String> _1 = Internal.createParameter("_1", SQLDataType.CLOB, false, true);
+    public static final Parameter<String> _1 = Internal.createParameter("_1", SQLDataType.CLOB, true);
 
     /**
      * Create a new routine call instance
      */
     public Unaccent2() {
-        super("unaccent", Public.PUBLIC, SQLDataType.CLOB);
+        super("unaccent", Public.PUBLIC, DSL.comment(""), SQLDataType.CLOB);
 
         setReturnParameter(RETURN_VALUE);
         addInParameter(_1);
@@ -52,8 +54,9 @@ public class Unaccent2 extends AbstractRoutine<String> {
     /**
      * Set the <code>_1</code> parameter IN value to the routine
      */
-    public void set__1(String value) {
+    public Unaccent2 set__1(String value) {
         setValue(_1, value);
+        return this;
     }
 
     /**

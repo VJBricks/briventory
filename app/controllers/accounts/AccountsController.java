@@ -18,16 +18,26 @@ import play.mvc.Controller;
 import play.mvc.Http;
 import play.mvc.Result;
 import play.mvc.Security;
-import play.routing.JavaScriptReverseRouter;
 import repositories.AccountsRepository;
-import views.html.accounts.*;
+import services.security.SecurityEventCode;
+import services.security.SecurityLogKey;
+import services.security.SecurityLogLevel;
+import services.security.SecurityLogger;
+import views.html.accounts.activity;
+import views.html.accounts.brickLinkTokensCard;
+import views.html.accounts.brickSetTokensCard;
+import views.html.accounts.credentialsCard;
+import views.html.accounts.emailCard;
+import views.html.accounts.nameCard;
+import views.html.accounts.rebrickableTokensCard;
+import views.html.accounts.settings;
 
 import javax.inject.Inject;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
-import static play.mvc.Http.MimeTypes.JAVASCRIPT;
 
 /** The {@code AccountsController} handle all entry points that are specific to {@link Account} instances. */
 @Security.Authenticated(SignedInAuthenticator.class)
@@ -47,6 +57,8 @@ public final class AccountsController extends Controller {
   private final FormFactory formFactory;
   /** The injected {@link AccountsRepository} instance. */
   private final AccountsRepository accountsRepository;
+  /** The injected {@link SecurityLogger}, writing the changes of credentials and tokens in the security log. */
+  private final SecurityLogger securityLogger;
 
   // *******************************************************************************************************************
   // Injected Templates
@@ -57,6 +69,19 @@ public final class AccountsController extends Controller {
 
   /** The {@link activity } template. */
   private final activity activity;
+
+  // *******************************************************************************************************************
+  // Constants
+  // *******************************************************************************************************************
+
+  /** The reason of a change of password refused by the validation of its form. */
+  private static final String INVALID_FORM = "invalid_form";
+  /** The name of BrickLink in the security log. */
+  private static final String BRICKLINK = "bricklink";
+  /** The name of BrickSet in the security log. */
+  private static final String BRICKSET = "brickset";
+  /** The name of Rebrickable in the security log. */
+  private static final String REBRICKABLE = "rebrickable";
 
   // *******************************************************************************************************************
   // Construction & Initialization
@@ -72,6 +97,7 @@ public final class AccountsController extends Controller {
    * @param accountsRepository the {@link AccountsRepository} instance.
    * @param settings the {@link settings} template.
    * @param activity the {@link activity} template.
+   * @param securityLogger the {@link SecurityLogger} instance.
    */
   @Inject
   public AccountsController(final MessagesApi messagesApi,
@@ -80,7 +106,9 @@ public final class AccountsController extends Controller {
                             final FormFactory formFactory,
                             final AccountsRepository accountsRepository,
                             final settings settings,
-                            final activity activity) {
+                            final activity activity,
+                            final SecurityLogger securityLogger) {
+    this.securityLogger = securityLogger;
     this.messagesApi = messagesApi;
     this.sessionHelper = sessionHelper;
     this.errorsController = errorsController;
@@ -93,11 +121,23 @@ public final class AccountsController extends Controller {
   // *******************************************************************************************************************
   // Password Matters
   // *******************************************************************************************************************
+  /**
+   * Creates the {@link Nbvcxz} password strength estimator used by the sign-up and password change forms. The default
+   * dictionaries are completed by an exclusion dictionary made of the provided words, so that a password built on the
+   * personal data of the user (name, e-mail address...) is estimated as weak. The minimum entropy is set to 40 bits.
+   *
+   * @param wordsToExclude the words that must not make a password stronger, typically the first name, the last name
+   * and the e-mail address of the user.
+   *
+   * @return a new {@link Nbvcxz} instance.
+   */
   public static Nbvcxz nbvcxz(final String... wordsToExclude) {
 
     // From https://github.com/GoSimpleLLC/nbvcxz#requires-java
     // Create a map of excluded words on a per-user basis using a hypothetical "User" object that contains this info
-    final List<Dictionary> dictionaryList = ConfigurationBuilder.getDefaultDictionaries();
+    // A copy: the default list of nbvcxz is shared by the whole JVM, adding to it would weigh the words of this account
+    // on every later estimation (and break the concurrent ones).
+    final List<Dictionary> dictionaryList = new ArrayList<>(ConfigurationBuilder.getDefaultDictionaries());
     dictionaryList.add(new DictionaryBuilder().setDictionaryName("exclude")
                                               .addWords(Arrays.asList(wordsToExclude), 0)
                                               .setExclusion(true)
@@ -128,7 +168,7 @@ public final class AccountsController extends Controller {
     final Optional<Account> accountOptional = sessionHelper.retrieveAccount(request);
     if (accountOptional.isPresent()) {
       final var preferred = messagesApi.preferred(request);
-      return ok(activity.render(accountOptional.get(), preferred));
+      return ok(activity.render(accountOptional.get(), request, preferred));
     }
     return errorsController.forbidden(request);
   }
@@ -136,27 +176,6 @@ public final class AccountsController extends Controller {
   // *******************************************************************************************************************
   // Entry Points related to the settings page
   // *******************************************************************************************************************
-
-  /**
-   * Provides the JavaScript routes in a JS object called {@code settingsJSRoutes}.
-   *
-   * @param request the {@link Http.Request}.
-   *
-   * @return the {@code settingsJSRoutes} JS object.
-   */
-  public Result settingsJs(final Http.Request request) {
-    return ok(JavaScriptReverseRouter.create("settingsJSRoutes", "jQuery.ajax", request.host(),
-                                             routes.javascript.AccountsController.updateName(),
-                                             routes.javascript.AccountsController.updateEmail(),
-                                             routes.javascript.AccountsController.updateCredentials(),
-                                             routes.javascript.AccountsController.updateBrickLinkTokens(),
-                                             routes.javascript.AccountsController.deleteBrickLinkTokens(),
-                                             routes.javascript.AccountsController.updateBrickSetTokens(),
-                                             routes.javascript.AccountsController.deleteBrickSetTokens(),
-                                             routes.javascript.AccountsController.updateRebrickableTokens(),
-                                             routes.javascript.AccountsController.deleteRebrickableTokens()))
-        .as(JAVASCRIPT);
-  }
 
   /**
    * Returns the <em>settings</em> page.
@@ -225,6 +244,7 @@ public final class AccountsController extends Controller {
       if (!emailForm.hasErrors() && account.getId().equals(emailForm.get().getIdAccount())) {
         account.setEmail(emailForm.get().getEmail());
         accountsRepository.persist(account);
+        logAccountEvent(request, account, SecurityEventCode.ACCOUNT_EMAIL_CHANGED, null);
         return ok(emailCard.render(emailForm, request, preferred));
       }
       return badRequest(emailCard.render(emailForm, request, preferred));
@@ -276,8 +296,11 @@ public final class AccountsController extends Controller {
       if (!credentialsForm.hasErrors() && account.getId().equals(credentialsForm.get().getIdAccount())) {
         account.setClearPassword(credentialsForm.get().getNewPassword());
         accountsRepository.persist(account);
+        logAccountEvent(request, account, SecurityEventCode.ACCOUNT_PASSWORD_CHANGED, null);
         return ok(credentialsCard.render(credentialsForm, request, preferred));
       }
+      securityLogger.event().code(SecurityEventCode.ACCOUNT_PASSWORD_CHANGE_FAIL).level(SecurityLogLevel.WARN)
+                    .request(request).account(account).attribute(SecurityLogKey.REASON, INVALID_FORM).emit();
       return badRequest(credentialsCard.render(credentialsForm, request, preferred));
     }
     return errorsController.forbidden(request);
@@ -307,6 +330,7 @@ public final class AccountsController extends Controller {
                                                        form.getTokenValue(),
                                                        form.getTokenSecret()));
         accountsRepository.persist(account);
+        logAccountEvent(request, account, SecurityEventCode.ACCOUNT_TOKENS_UPDATED, BRICKLINK);
         brickLinkTokensForm.get().setAsFilled();
         return ok(brickLinkTokensCard.render(brickLinkTokensForm, request, preferred));
       }
@@ -330,6 +354,7 @@ public final class AccountsController extends Controller {
       final Account account = optionalAccount.get();
       account.clearBrickLinkTokens();
       accountsRepository.persist(account);
+      logAccountEvent(request, account, SecurityEventCode.ACCOUNT_TOKENS_DELETED, BRICKLINK);
       return ok(brickLinkTokensCard.render(formFactory.form(BrickLinkTokensForm.class),
                                            request,
                                            preferred));
@@ -360,6 +385,7 @@ public final class AccountsController extends Controller {
                                                      form.getUsername(),
                                                      form.getPassword()));
         accountsRepository.persist(account);
+        logAccountEvent(request, account, SecurityEventCode.ACCOUNT_TOKENS_UPDATED, BRICKSET);
         brickSetTokensForm.get().setAsFilled();
         return ok(brickSetTokensCard.render(brickSetTokensForm, request, preferred));
       }
@@ -383,6 +409,7 @@ public final class AccountsController extends Controller {
       final Account account = optionalAccount.get();
       account.clearBrickSetTokens();
       accountsRepository.persist(account);
+      logAccountEvent(request, account, SecurityEventCode.ACCOUNT_TOKENS_DELETED, BRICKSET);
       return ok(brickSetTokensCard.render(formFactory.form(BrickSetTokensForm.class),
                                           request,
                                           preferred));
@@ -411,6 +438,7 @@ public final class AccountsController extends Controller {
         account.setRebrickableTokens(new RebrickableTokens(account,
                                                            form.getKey()));
         accountsRepository.persist(account);
+        logAccountEvent(request, account, SecurityEventCode.ACCOUNT_TOKENS_UPDATED, REBRICKABLE);
         rebrickableTokensForm.get().setAsFilled();
         return ok(rebrickableTokensCard.render(rebrickableTokensForm, request, preferred));
       }
@@ -434,11 +462,35 @@ public final class AccountsController extends Controller {
       final Account account = optionalAccount.get();
       account.clearRebrickableTokens();
       accountsRepository.persist(account);
+      logAccountEvent(request, account, SecurityEventCode.ACCOUNT_TOKENS_DELETED, REBRICKABLE);
       return ok(rebrickableTokensCard.render(formFactory.form(RebrickableTokensForm.class),
                                              request,
                                              preferred));
     }
     return errorsController.forbidden(request);
+  }
+
+  // *******************************************************************************************************************
+  // Security Log
+  // *******************************************************************************************************************
+
+  /**
+   * Writes a change made by an account to its credentials or tokens in the security log, at the level
+   * {@link SecurityLogLevel#INFO}.
+   *
+   * @param request the {@link Http.Request}.
+   * @param account the {@link Account} that changed.
+   * @param code    the event code.
+   * @param service the external service whose tokens changed, or {@code null}.
+   */
+  private void logAccountEvent(final Http.Request request, final Account account, final SecurityEventCode code,
+                               final String service) {
+    final SecurityLogger.Event event = securityLogger.event().code(code).level(SecurityLogLevel.INFO).request(request)
+                                                     .account(account);
+    if (service != null) {
+      event.attribute(SecurityLogKey.SERVICE, service);
+    }
+    event.emit();
   }
 
 }

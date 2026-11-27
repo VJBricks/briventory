@@ -8,13 +8,16 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotNull;
-import jooq.tables.AllowedItemTypes;
-import org.jooq.Record2;
-import org.jooq.impl.UpdatableRecordImpl;
+
+import java.beans.ConstructorProperties;
 
 import javax.annotation.Nonnull;
 import javax.annotation.processing.Generated;
-import java.beans.ConstructorProperties;
+
+import jooq.tables.AllowedItemTypes;
+
+import org.jooq.Record2;
+import org.jooq.impl.UpdatableRecordImpl;
 
 
 /**
@@ -34,7 +37,7 @@ import java.beans.ConstructorProperties;
 )
 public class AllowedItemTypesRecord extends UpdatableRecordImpl<AllowedItemTypesRecord> {
 
-    private static final long serialVersionUID = 1890713328;
+    private static final long serialVersionUID = 1924378566;
 
     /**
      * Setter for <code>public.allowed_item_types.id_container_type</code>.
@@ -102,6 +105,6 @@ public class AllowedItemTypesRecord extends UpdatableRecordImpl<AllowedItemTypes
 
         setIdContainerType(idContainerType);
         setIdItemType(idItemType);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

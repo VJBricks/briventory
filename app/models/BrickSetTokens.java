@@ -103,12 +103,15 @@ public final class BrickSetTokens extends Model implements PersistableModel1<Bri
   @Override
   public List<ValidationError> validate(final DSLContext dslContext) {
     List<ValidationError> errors = new LinkedList<>();
-    if (apiKey == null || apiKey.isBlank())
+    if (apiKey == null || apiKey.isBlank()) {
       errors.add(new ValidationError("apiKey", "bricksetTokens.error.apiKey.empty"));
-    if (username == null || username.isBlank())
+    }
+    if (username == null || username.isBlank()) {
       errors.add(new ValidationError("username", "bricksetTokens.error.username.empty"));
-    if (password == null || password.isBlank())
+    }
+    if (password == null || password.isBlank()) {
       errors.add(new ValidationError("password", "bricksetTokens.error.password.empty"));
+    }
     return errors;
   }
 
@@ -139,7 +142,9 @@ public final class BrickSetTokens extends Model implements PersistableModel1<Bri
   }
 
   /** @return the API key. */
-  public String getApiKey() { return apiKey; }
+  public String getApiKey() {
+    return apiKey;
+  }
 
   /**
    * Sets the API key.
@@ -154,7 +159,9 @@ public final class BrickSetTokens extends Model implements PersistableModel1<Bri
   }
 
   /** @return the username. */
-  public String getUsername() { return username; }
+  public String getUsername() {
+    return username;
+  }
 
   /**
    * Sets the username.
@@ -169,7 +176,9 @@ public final class BrickSetTokens extends Model implements PersistableModel1<Bri
   }
 
   /** @return the password. */
-  public String getPassword() { return password; }
+  public String getPassword() {
+    return password;
+  }
 
   /**
    * Sets the password.

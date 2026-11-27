@@ -48,8 +48,9 @@ public final class MiniFiguresController extends Controller {
    */
   public Result index(final Http.Request request) {
     final Optional<Account> optionalAccount = sessionHelper.retrieveAccount(request);
-    if (optionalAccount.isPresent())
-      return ok(index.render(optionalAccount.get(), messagesApi.preferred(request)));
+    if (optionalAccount.isPresent()) {
+      return ok(index.render(optionalAccount.get(), request, messagesApi.preferred(request)));
+    }
     return badRequest();
   }
 

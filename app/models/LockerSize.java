@@ -1,65 +1,57 @@
 package models;
 
-import jooq.tables.records.LockerSizeRecord;
-import org.jooq.DSLContext;
-import orm.Mapper;
+import ch.varani.vorm.Column;
+import ch.varani.vorm.Entity;
+import ch.varani.vorm.Id;
+import ch.varani.vorm.PrimaryKey;
 import orm.Model;
-import orm.models.PersistableModel1;
-import orm.models.ValidatableModel;
-import play.data.validation.ValidationError;
-
-import static jooq.Tables.LOCKER_SIZE;
+import repositories.LockerSizesRepository;
 
 /**
- * a locker size aims to factorize the sizes of the various lockers. Two (or more) lockers having the same size should
- * share the same size.
+ * A {@code LockerSize} factorises the sizes of the lockers: two (or more) lockers of the same size share it. Mapped to
+ * the table {@code locker_size} by vORM.
  */
-public final class LockerSize extends Model
-    implements PersistableModel1<LockerSize, LockerSizeRecord>, ValidatableModel<ValidationError> {
-
-  // *******************************************************************************************************************
-  // Instance factory
-  // *******************************************************************************************************************
-  /**
-   * the {@link Mapper} that will create an instance of {@link LockerSize} from an instance of
-   * {@link LockerSizeRecord}.
-   */
-  public static final Mapper<LockerSizeRecord, LockerSize> LOCKER_SIZE_MAPPER =
-      lockerSizeRecord -> new LockerSize(lockerSizeRecord.getId(),
-                                         lockerSizeRecord.getName(),
-                                         lockerSizeRecord.getWidth(),
-                                         lockerSizeRecord.getLength(),
-                                         lockerSizeRecord.getHeight());
+@Entity(value = jooq.tables.LockerSize.class, repository = LockerSizesRepository.class)
+public final class LockerSize extends Model {
 
   // *******************************************************************************************************************
   // Attributes
   // *******************************************************************************************************************
-  /** The identifier. */
-  private Long id;
+  /** The identifier, {@code null} until the size is persisted. */
+  @PrimaryKey
+  @Column
+  private Id<LockerSize> id;
   /** The name. */
+  @Column
   private String name;
   /** The width. */
+  @Column
   private Double width;
   /** The length. */
+  @Column
   private Double length;
   /** The height. */
+  @Column
   private Double height;
 
   // *******************************************************************************************************************
   // Construction & Initialization
   // *******************************************************************************************************************
 
+  /** Creates an empty {@link LockerSize}, which vORM fills from the database. */
+  LockerSize() {
+    super();
+  }
+
   /**
-   * Creates a new instance of {@link LockerSize}.
+   * Creates a new {@link LockerSize}, not persisted yet.
    *
-   * @param id the identifier.
    * @param name the name.
    * @param width the width.
    * @param length the length.
    * @param height the height.
    */
-  private LockerSize(final Long id, final String name, final Double width, final Double length, final Double height) {
-    this.id = id;
+  public LockerSize(final String name, final Double width, final Double length, final Double height) {
     this.name = name;
     this.width = width;
     this.length = length;
@@ -67,29 +59,22 @@ public final class LockerSize extends Model
   }
 
   // *******************************************************************************************************************
-  // PersistableModel1 Overrides
-  // *******************************************************************************************************************
-
-  /** {@inheritDoc} */
-  @Override
-  public LockerSizeRecord createRecord1(final DSLContext dslContext) {
-    final LockerSizeRecord lockerSizeRecord = dslContext.newRecord(LOCKER_SIZE);
-    return lockerSizeRecord.setId(id)
-                           .setName(name)
-                           .setWidth(width)
-                           .setLength(length)
-                           .setHeight(height);
-  }
-
-  /** {@inheritDoc} */
-  public void refresh1(final LockerSizeRecord lockerSizeRecord) { id = lockerSizeRecord.getId(); }
-
-  // *******************************************************************************************************************
   // Getters & Setters
   // *******************************************************************************************************************
 
-  /** @return the identifier. */
-  public Long getId() { return id; }
+  /** @return the identifier, {@code null} until the size is persisted. */
+  public Id<LockerSize> getId() {
+    return id;
+  }
+
+  /**
+   * Sets the identifier, as the database gives it.
+   *
+   * @param id the identifier.
+   */
+  void setId(final Id<LockerSize> id) {
+    this.id = id;
+  }
 
   /** @return the name. */
   public String getName() {

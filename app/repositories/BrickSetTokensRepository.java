@@ -5,7 +5,11 @@ import jooq.tables.records.BricksetTokensRecord;
 import models.Account;
 import models.BrickSetTokens;
 import org.jooq.DSLContext;
-import orm.*;
+import orm.Action;
+import orm.DeleteRecordAction;
+import orm.OptionalModelLoader;
+import orm.PersistAction1;
+import orm.Repository;
 
 import javax.inject.Inject;
 import javax.inject.Singleton;
@@ -13,7 +17,6 @@ import java.util.Collections;
 import java.util.Optional;
 
 import static jooq.Tables.BRICKSET_TOKENS;
-import static models.BrickSetTokens.BRICKSET_TOKENS_MAPPER;
 
 /** The {@code BrickSetTokensRepository} handler the BrickSet tokens, needed to sync an inventory from BrickSet. */
 @Singleton
@@ -73,7 +76,7 @@ public final class BrickSetTokensRepository extends Repository<BrickSetTokens> {
    * @return an {@link Optional} instance, containing the existing {@link BrickSetTokens}.
    */
   private Optional<BrickSetTokens> findByAccount(final DSLContext dslContext, final Account account) {
-    return fetchOptional(BRICKSET_TOKENS_MAPPER,
+    return fetchOptional(BrickSetTokens.BRICKSET_TOKENS_MAPPER,
                          dslContext,
                          ctx -> ctx.selectFrom(BRICKSET_TOKENS)
                                    .where(BRICKSET_TOKENS.ID_ACCOUNT.eq(account.getId())));

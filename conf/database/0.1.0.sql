@@ -1,48 +1,43 @@
-/* SQL STATEMENT */ create schema if not exists "public";
-/* SQL STATEMENT */ create schema if not exists "private";
-/* SQL STATEMENT */ create extension if not exists unaccent;
+create schema if not exists "public";
+create schema if not exists "private";
+create extension if not exists unaccent;
 
-/* SQL STATEMENT */ create domain domain_revision as varchar(16);
-/* SQL STATEMENT */ create domain domain_name as varchar(1024);
-/* SQL STATEMENT */ create domain domain_password as varchar(1024);
-/* SQL STATEMENT */ create domain domain_email as varchar(1024);
-/* SQL STATEMENT */ create domain domain_url as varchar(4096);
-/* SQL STATEMENT */ create domain domain_color_component as smallint constraint domain_color_component_check check ((value >= 0) and (value <= 255));
-/* SQL STATEMENT */ create domain domain_alpha_component as real constraint domain_alpha_component_check check ((value >= (0)::double precision) and (value <= (1)::double precision));
-/* SQL STATEMENT */ create domain domain_token as varchar(64);
-/* SQL STATEMENT */ create domain domain_username as varchar(1024);
-/* SQL STATEMENT */ create domain domain_format_string as varchar(256);
-/* SQL STATEMENT */ create domain domain_dimension as double precision;
+create domain domain_revision as varchar(16);
+create domain domain_name as varchar(1024);
+create domain domain_password as varchar(1024);
+create domain domain_email as varchar(1024);
+create domain domain_url as varchar(4096);
+create domain domain_color_component as smallint constraint domain_color_component_check check ((value >= 0) and (value <= 255));
+create domain domain_alpha_component as real constraint domain_alpha_component_check check ((value >= (0)::double precision) and (value <= (1)::double precision));
+create domain domain_token as varchar(64);
+create domain domain_username as varchar(1024);
+create domain domain_format_string as varchar(256);
+create domain domain_dimension as double precision;
 
-/* SQL STATEMENT */
 create table constants (
     stud_to_mm_factor smallint default 8,
     cm_to_mm_factor smallint default 10,
     stud_height_mm float default 1.7
 );
 
-/* SQL STATEMENT */ comment on column constants.stud_to_mm_factor is 'The factor to convert a stud dimension to millimeter.';
-/* SQL STATEMENT */ comment on column constants.cm_to_mm_factor is 'The factor to convert a centimeter dimension to millimeter.';
-/* SQL STATEMENT */ comment on column constants.stud_height_mm is 'The height of a stud in millimeter.';
+comment on column constants.stud_to_mm_factor is 'The factor to convert a stud dimension to millimeter.';
+comment on column constants.cm_to_mm_factor is 'The factor to convert a centimeter dimension to millimeter.';
+comment on column constants.stud_height_mm is 'The height of a stud in millimeter.';
 
-/* SQL STATEMENT */
 create table configuration (
     database_revision domain_revision not null
 );
 
-/* SQL STATEMENT */ comment on column configuration.database_revision is 'The database revision follow the semantic versioning rules (https://semver.org).';
+comment on column configuration.database_revision is 'The database revision follow the semantic versioning rules (https://semver.org).';
 
-/* SQL STATEMENT */
-insert into configuration(database_revision) values ('1.0.0');
+insert into configuration(database_revision) values ('0.1.0');
 
-/* SQL STATEMENT */
 create table color_source (
     id bigserial constraint pkey_color_source primary key,
     name domain_name not null,
     url domain_url  not null
 );
 
-/* SQL STATEMENT */
 create table account (
     id bigserial constraint pk_account primary key,
     id_color_source bigint constraint fk_account_to_color_source references color_source(id) on update restrict on delete restrict,
@@ -53,7 +48,6 @@ create table account (
     constraint unique_account_email unique (email)
 );
 
-/* SQL STATEMENT */
 create table administrator (
     id_account bigint not null
         constraint pk_administrator primary key
@@ -61,7 +55,6 @@ create table administrator (
     constraint unique_administrator_id_account unique(id_account)
 );
 
-/* SQL STATEMENT */
 create table locked_account (
     id_account bigint not null
         constraint pk_locked_account primary key
@@ -89,31 +82,27 @@ begin
     into hasAdmin;
 
     if hasAdmin then
-        return coalesce(new, old);;
+        return coalesce(new, old);
     end if;
 
     raise exception 'Must have at least 1 non-locked admin';
 end;
 $$;
 
-/* SQL STATEMENT */
 create trigger trg_has_administrator_on_locked_account
     after insert ON locked_account
     for each row
 execute procedure private.trgfunc_has_administrator();
 
-/* SQL STATEMENT */
 create trigger trg_has_administrator_on_locked_account
     after delete ON administrator
     for each row
 execute procedure private.trgfunc_has_administrator();
 
-/* SQL STATEMENT */
 create table color (
     id bigserial constraint pk_color primary key
 );
 
-/* SQL STATEMENT */
 create table rgba (
     id bigserial not null constraint pk_rgpa primary key,
     red domain_color_component not null,
@@ -123,7 +112,6 @@ create table rgba (
     constraint unique_rgba_on_components unique (red, green, blue, alpha)
 );
 
-/* SQL STATEMENT */
 create table color_info (
     id_color bigint not null constraint fk_color_info_to_color references color(id) on update restrict on delete restrict,
     id_color_source bigint not null constraint fk_color_info_to_color_source references color_source(id) on update restrict on delete restrict,
@@ -134,10 +122,8 @@ create table color_info (
     constraint unique_color_info_on_color_source_and_rgba unique (id_color_source, id_rgba)
 );
 
-/* SQL STATEMENT */
 create unique index unique_color_info_on_color_source_and_name on color_info(id_color_source, upper(name));
 
-/* SQL STATEMENT */
 create table bricklink_tokens (
     id_account bigint
         constraint pk_bricklink_tokens primary key
@@ -149,7 +135,6 @@ create table bricklink_tokens (
     valid_until date default (now() + '1 year'::interval) not null
 );
 
-/* SQL STATEMENT */
 create table brickset_tokens (
     id_account bigint
         constraint pk_brickset_tokens primary key
@@ -160,7 +145,6 @@ create table brickset_tokens (
     valid_until date default (now() + '1 year'::interval) not null
 );
 
-/* SQL STATEMENT */
 create table rebrickable_tokens (
     id_account bigint
         constraint pk_rebrickable_tokens primary key
@@ -169,7 +153,6 @@ create table rebrickable_tokens (
     valid_until date default (now() + '1 year'::interval) not null
 );
 
-/* SQL STATEMENT */
 create table container_type (
     id bigserial constraint pk_container_type primary key,
     name domain_name not null,
@@ -178,7 +161,6 @@ create table container_type (
     number_formatting domain_format_string default '%d'::character varying not null
 );
 
-/* SQL STATEMENT */
 create table item_type (
     id bigint constraint pk_item_type primary key,
     name domain_name not null,
@@ -186,48 +168,44 @@ create table item_type (
     dimension_in_stud boolean not null default true,
     constraint unique_item_type_on_code unique(code)
 );
-/* SQL STATEMENT */ comment on table item_type is 'item_type is considered as a table of constants, there is not sequence.';
+comment on table item_type is 'item_type is considered as a table of constants, there is not sequence.';
 
-/* SQL STATEMENT */
 create table item_sub_type (
     id_base_item_type bigint not null,
     id_sub_item_type bigint not null,
     constraint pk_item_sub_type primary key (id_base_item_type, id_sub_item_type)
 );
 
-/* SQL STATEMENT */ insert into item_type (id, name, code, dimension_in_stud) values (1, 'Set', 'S', false);
-/* SQL STATEMENT */ insert into item_type (id, name, code, dimension_in_stud) values (2, 'Part', 'P', true);
-/* SQL STATEMENT */ insert into item_type (id, name, code, dimension_in_stud) values (3, 'Minifigure', 'M', false);
-/* SQL STATEMENT */ insert into item_type (id, name, code, dimension_in_stud) values (4, 'Book', 'B', false);
-/* SQL STATEMENT */ insert into item_type (id, name, code, dimension_in_stud) values (5, 'Gear', 'G', false);
-/* SQL STATEMENT */ insert into item_type (id, name, code, dimension_in_stud) values (6, 'Catalog', 'C', false);
-/* SQL STATEMENT */ insert into item_type (id, name, code, dimension_in_stud) values (7, 'Instruction', 'I', false);
-/* SQL STATEMENT */ insert into item_type (id, name, code, dimension_in_stud) values (8, 'Original Box', 'O', false);
-/* SQL STATEMENT */ insert into item_type (id, name, code, dimension_in_stud) values (9, 'Unsorted Lot', 'U', false);
+insert into item_type (id, name, code, dimension_in_stud) values (1, 'Set', 'S', false);
+insert into item_type (id, name, code, dimension_in_stud) values (2, 'Part', 'P', true);
+insert into item_type (id, name, code, dimension_in_stud) values (3, 'Minifigure', 'M', false);
+insert into item_type (id, name, code, dimension_in_stud) values (4, 'Book', 'B', false);
+insert into item_type (id, name, code, dimension_in_stud) values (5, 'Gear', 'G', false);
+insert into item_type (id, name, code, dimension_in_stud) values (6, 'Catalog', 'C', false);
+insert into item_type (id, name, code, dimension_in_stud) values (7, 'Instruction', 'I', false);
+insert into item_type (id, name, code, dimension_in_stud) values (8, 'Original Box', 'O', false);
+insert into item_type (id, name, code, dimension_in_stud) values (9, 'Unsorted Lot', 'U', false);
 
-/* SQL STATEMENT */ insert into item_type (id, name, code, dimension_in_stud) values (10, 'Stickers Sheet', 'K', false);
-/* SQL STATEMENT */ insert into item_sub_type (id_base_item_type, id_sub_item_type) values (2, 10);
+insert into item_type (id, name, code, dimension_in_stud) values (10, 'Stickers Sheet', 'K', false);
+insert into item_sub_type (id_base_item_type, id_sub_item_type) values (2, 10);
 
-/* SQL STATEMENT */ insert into item_type (id, name, code, dimension_in_stud) values (11, 'Stickered Assembly', 'A', true);
-/* SQL STATEMENT */ insert into item_sub_type (id_base_item_type, id_sub_item_type) values (2, 11);
+insert into item_type (id, name, code, dimension_in_stud) values (11, 'Stickered Assembly', 'A', true);
+insert into item_sub_type (id_base_item_type, id_sub_item_type) values (2, 11);
 
-/* SQL STATEMENT */ insert into item_type (id, name, code, dimension_in_stud) values (12, 'Decorated Assembly', 'D', true);
-/* SQL STATEMENT */ insert into item_sub_type (id_base_item_type, id_sub_item_type) values (2, 12);
+insert into item_type (id, name, code, dimension_in_stud) values (12, 'Decorated Assembly', 'D', true);
+insert into item_sub_type (id_base_item_type, id_sub_item_type) values (2, 12);
 
-/* SQL STATEMENT */
 create table allowed_item_types (
     id_container_type bigint constraint fk_allowed_item_types_to_container_type references container_type(id) on update restrict on delete restrict,
     id_item_type bigint constraint fk_allowed_item_types_to_item_type references item_type(id) on update restrict on delete restrict,
     constraint pk_allowed_item_types primary key (id_container_type, id_item_type)
 );
 
-/* SQL STATEMENT */
 create table container (
     id bigserial constraint pk_container primary key,
     id_container_type bigint constraint fk_container_to_container_type references container_type on update restrict on delete restrict
 );
 
-/* SQL STATEMENT */
 create table private_container (
     id_container bigint
         constraint pk_private_container primary key
@@ -235,14 +213,12 @@ create table private_container (
     id_account bigint constraint fk_private_container_to_account references account(id) on update restrict on delete restrict
 );
 
-/* SQL STATEMENT */
 create table shared_container (
     id_container bigint
         constraint pk_shared_container primary key
         constraint fk_shared_container_to_container references container(id) on update cascade on delete cascade
 );
 
-/* SQL STATEMENT */
 create table locker_size (
     id bigserial constraint pk_locker_size primary key,
     name domain_name not null,
@@ -252,13 +228,11 @@ create table locker_size (
     constraint unique_dimension_on_dimensions unique (length, width, height)
 );
 
-/* SQL STATEMENT */
 create table locker (
     id bigserial constraint pk_locker primary key,
     id_locker_size bigint constraint fk_locker_to_container references locker_size on update restrict on delete restrict
 );
 
-/* SQL STATEMENT */
 create table container_composition (
     id_container bigint constraint fk_container_composition_to_container references container on update restrict on delete restrict,
     id_locker bigint constraint fk_container_composition_to_locker references locker on update restrict on delete restrict,

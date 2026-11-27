@@ -4,15 +4,55 @@
 package jooq;
 
 
-import jooq.tables.*;
-import jooq.tables.records.*;
+import javax.annotation.processing.Generated;
+
+import jooq.tables.Account;
+import jooq.tables.Administrator;
+import jooq.tables.AllowedItemTypes;
+import jooq.tables.BricklinkTokens;
+import jooq.tables.BricksetTokens;
+import jooq.tables.Color;
+import jooq.tables.ColorInfo;
+import jooq.tables.ColorSource;
+import jooq.tables.Container;
+import jooq.tables.ContainerComposition;
+import jooq.tables.ContainerType;
+import jooq.tables.ItemSubType;
+import jooq.tables.ItemType;
+import jooq.tables.LockedAccount;
+import jooq.tables.Locker;
+import jooq.tables.LockerSize;
+import jooq.tables.PrivateContainer;
+import jooq.tables.RebrickableTokens;
+import jooq.tables.Rgba;
+import jooq.tables.SharedContainer;
+import jooq.tables.records.AccountRecord;
+import jooq.tables.records.AdministratorRecord;
+import jooq.tables.records.AllowedItemTypesRecord;
+import jooq.tables.records.BricklinkTokensRecord;
+import jooq.tables.records.BricksetTokensRecord;
+import jooq.tables.records.ColorInfoRecord;
+import jooq.tables.records.ColorRecord;
+import jooq.tables.records.ColorSourceRecord;
+import jooq.tables.records.ContainerCompositionRecord;
+import jooq.tables.records.ContainerRecord;
+import jooq.tables.records.ContainerTypeRecord;
+import jooq.tables.records.ItemSubTypeRecord;
+import jooq.tables.records.ItemTypeRecord;
+import jooq.tables.records.LockedAccountRecord;
+import jooq.tables.records.LockerRecord;
+import jooq.tables.records.LockerSizeRecord;
+import jooq.tables.records.PrivateContainerRecord;
+import jooq.tables.records.RebrickableTokensRecord;
+import jooq.tables.records.RgbaRecord;
+import jooq.tables.records.SharedContainerRecord;
+
 import org.jooq.ForeignKey;
 import org.jooq.TableField;
 import org.jooq.UniqueKey;
 import org.jooq.impl.DSL;
 import org.jooq.impl.Internal;
-
-import javax.annotation.processing.Generated;
+import org.jooq.impl.QOM.ForeignKeyRule;
 
 
 /**
@@ -63,22 +103,22 @@ public class Keys {
     // FOREIGN KEY definitions
     // -------------------------------------------------------------------------
 
-    public static final ForeignKey<AccountRecord, ColorSourceRecord> ACCOUNT__FK_ACCOUNT_TO_COLOR_SOURCE = Internal.createForeignKey(Account.ACCOUNT, DSL.name("fk_account_to_color_source"), new TableField[] { Account.ACCOUNT.ID_COLOR_SOURCE }, Keys.PKEY_COLOR_SOURCE, new TableField[] { ColorSource.COLOR_SOURCE.ID }, true);
-    public static final ForeignKey<AdministratorRecord, AccountRecord> ADMINISTRATOR__FK_ADMINISTRATOR_TO_ACCOUNT = Internal.createForeignKey(Administrator.ADMINISTRATOR, DSL.name("fk_administrator_to_account"), new TableField[] { Administrator.ADMINISTRATOR.ID_ACCOUNT }, Keys.PK_ACCOUNT, new TableField[] { Account.ACCOUNT.ID }, true);
-    public static final ForeignKey<AllowedItemTypesRecord, ContainerTypeRecord> ALLOWED_ITEM_TYPES__FK_ALLOWED_ITEM_TYPES_TO_CONTAINER_TYPE = Internal.createForeignKey(AllowedItemTypes.ALLOWED_ITEM_TYPES, DSL.name("fk_allowed_item_types_to_container_type"), new TableField[] { AllowedItemTypes.ALLOWED_ITEM_TYPES.ID_CONTAINER_TYPE }, Keys.PK_CONTAINER_TYPE, new TableField[] { ContainerType.CONTAINER_TYPE.ID }, true);
-    public static final ForeignKey<AllowedItemTypesRecord, ItemTypeRecord> ALLOWED_ITEM_TYPES__FK_ALLOWED_ITEM_TYPES_TO_ITEM_TYPE = Internal.createForeignKey(AllowedItemTypes.ALLOWED_ITEM_TYPES, DSL.name("fk_allowed_item_types_to_item_type"), new TableField[] { AllowedItemTypes.ALLOWED_ITEM_TYPES.ID_ITEM_TYPE }, Keys.PK_ITEM_TYPE, new TableField[] { ItemType.ITEM_TYPE.ID }, true);
-    public static final ForeignKey<BricklinkTokensRecord, AccountRecord> BRICKLINK_TOKENS__FK_BRICKLINK_TOKENS_TO_ACCOUNT = Internal.createForeignKey(BricklinkTokens.BRICKLINK_TOKENS, DSL.name("fk_bricklink_tokens_to_account"), new TableField[] { BricklinkTokens.BRICKLINK_TOKENS.ID_ACCOUNT }, Keys.PK_ACCOUNT, new TableField[] { Account.ACCOUNT.ID }, true);
-    public static final ForeignKey<BricksetTokensRecord, AccountRecord> BRICKSET_TOKENS__FK_BRICKSET_TOKENS_TO_ACCOUNT = Internal.createForeignKey(BricksetTokens.BRICKSET_TOKENS, DSL.name("fk_brickset_tokens_to_account"), new TableField[] { BricksetTokens.BRICKSET_TOKENS.ID_ACCOUNT }, Keys.PK_ACCOUNT, new TableField[] { Account.ACCOUNT.ID }, true);
-    public static final ForeignKey<ColorInfoRecord, ColorRecord> COLOR_INFO__FK_COLOR_INFO_TO_COLOR = Internal.createForeignKey(ColorInfo.COLOR_INFO, DSL.name("fk_color_info_to_color"), new TableField[] { ColorInfo.COLOR_INFO.ID_COLOR }, Keys.PK_COLOR, new TableField[] { Color.COLOR.ID }, true);
-    public static final ForeignKey<ColorInfoRecord, ColorSourceRecord> COLOR_INFO__FK_COLOR_INFO_TO_COLOR_SOURCE = Internal.createForeignKey(ColorInfo.COLOR_INFO, DSL.name("fk_color_info_to_color_source"), new TableField[] { ColorInfo.COLOR_INFO.ID_COLOR_SOURCE }, Keys.PKEY_COLOR_SOURCE, new TableField[] { ColorSource.COLOR_SOURCE.ID }, true);
-    public static final ForeignKey<ColorInfoRecord, RgbaRecord> COLOR_INFO__FK_COLOR_INFO_TO_RGBA = Internal.createForeignKey(ColorInfo.COLOR_INFO, DSL.name("fk_color_info_to_rgba"), new TableField[] { ColorInfo.COLOR_INFO.ID_RGBA }, Keys.PK_RGPA, new TableField[] { Rgba.RGBA.ID }, true);
-    public static final ForeignKey<ContainerRecord, ContainerTypeRecord> CONTAINER__FK_CONTAINER_TO_CONTAINER_TYPE = Internal.createForeignKey(Container.CONTAINER, DSL.name("fk_container_to_container_type"), new TableField[] { Container.CONTAINER.ID_CONTAINER_TYPE }, Keys.PK_CONTAINER_TYPE, new TableField[] { ContainerType.CONTAINER_TYPE.ID }, true);
-    public static final ForeignKey<ContainerCompositionRecord, ContainerRecord> CONTAINER_COMPOSITION__FK_CONTAINER_COMPOSITION_TO_CONTAINER = Internal.createForeignKey(ContainerComposition.CONTAINER_COMPOSITION, DSL.name("fk_container_composition_to_container"), new TableField[] { ContainerComposition.CONTAINER_COMPOSITION.ID_CONTAINER }, Keys.PK_CONTAINER, new TableField[] { Container.CONTAINER.ID }, true);
-    public static final ForeignKey<ContainerCompositionRecord, LockerRecord> CONTAINER_COMPOSITION__FK_CONTAINER_COMPOSITION_TO_LOCKER = Internal.createForeignKey(ContainerComposition.CONTAINER_COMPOSITION, DSL.name("fk_container_composition_to_locker"), new TableField[] { ContainerComposition.CONTAINER_COMPOSITION.ID_LOCKER }, Keys.PK_LOCKER, new TableField[] { Locker.LOCKER.ID }, true);
-    public static final ForeignKey<LockedAccountRecord, AccountRecord> LOCKED_ACCOUNT__FK_LOCKED_ACCOUNT_TO_ACCOUNT = Internal.createForeignKey(LockedAccount.LOCKED_ACCOUNT, DSL.name("fk_locked_account_to_account"), new TableField[] { LockedAccount.LOCKED_ACCOUNT.ID_ACCOUNT }, Keys.PK_ACCOUNT, new TableField[] { Account.ACCOUNT.ID }, true);
-    public static final ForeignKey<LockerRecord, LockerSizeRecord> LOCKER__FK_LOCKER_TO_CONTAINER = Internal.createForeignKey(Locker.LOCKER, DSL.name("fk_locker_to_container"), new TableField[] { Locker.LOCKER.ID_LOCKER_SIZE }, Keys.PK_LOCKER_SIZE, new TableField[] { LockerSize.LOCKER_SIZE.ID }, true);
-    public static final ForeignKey<PrivateContainerRecord, AccountRecord> PRIVATE_CONTAINER__FK_PRIVATE_CONTAINER_TO_ACCOUNT = Internal.createForeignKey(PrivateContainer.PRIVATE_CONTAINER, DSL.name("fk_private_container_to_account"), new TableField[] { PrivateContainer.PRIVATE_CONTAINER.ID_ACCOUNT }, Keys.PK_ACCOUNT, new TableField[] { Account.ACCOUNT.ID }, true);
-    public static final ForeignKey<PrivateContainerRecord, ContainerRecord> PRIVATE_CONTAINER__FK_PRIVATE_CONTAINER_TO_CONTAINER = Internal.createForeignKey(PrivateContainer.PRIVATE_CONTAINER, DSL.name("fk_private_container_to_container"), new TableField[] { PrivateContainer.PRIVATE_CONTAINER.ID_CONTAINER }, Keys.PK_CONTAINER, new TableField[] { Container.CONTAINER.ID }, true);
-    public static final ForeignKey<RebrickableTokensRecord, AccountRecord> REBRICKABLE_TOKENS__FK_REBRICKABLE_TOKENS_TO_ACCOUNT = Internal.createForeignKey(RebrickableTokens.REBRICKABLE_TOKENS, DSL.name("fk_rebrickable_tokens_to_account"), new TableField[] { RebrickableTokens.REBRICKABLE_TOKENS.ID_ACCOUNT }, Keys.PK_ACCOUNT, new TableField[] { Account.ACCOUNT.ID }, true);
-    public static final ForeignKey<SharedContainerRecord, ContainerRecord> SHARED_CONTAINER__FK_SHARED_CONTAINER_TO_CONTAINER = Internal.createForeignKey(SharedContainer.SHARED_CONTAINER, DSL.name("fk_shared_container_to_container"), new TableField[] { SharedContainer.SHARED_CONTAINER.ID_CONTAINER }, Keys.PK_CONTAINER, new TableField[] { Container.CONTAINER.ID }, true);
+    public static final ForeignKey<AccountRecord, ColorSourceRecord> ACCOUNT__FK_ACCOUNT_TO_COLOR_SOURCE = Internal.createForeignKey(Account.ACCOUNT, DSL.name("fk_account_to_color_source"), new TableField[] { Account.ACCOUNT.ID_COLOR_SOURCE }, Keys.PKEY_COLOR_SOURCE, new TableField[] { ColorSource.COLOR_SOURCE.ID }, true, ForeignKeyRule.RESTRICT, ForeignKeyRule.RESTRICT);
+    public static final ForeignKey<AdministratorRecord, AccountRecord> ADMINISTRATOR__FK_ADMINISTRATOR_TO_ACCOUNT = Internal.createForeignKey(Administrator.ADMINISTRATOR, DSL.name("fk_administrator_to_account"), new TableField[] { Administrator.ADMINISTRATOR.ID_ACCOUNT }, Keys.PK_ACCOUNT, new TableField[] { Account.ACCOUNT.ID }, true, ForeignKeyRule.CASCADE, ForeignKeyRule.RESTRICT);
+    public static final ForeignKey<AllowedItemTypesRecord, ContainerTypeRecord> ALLOWED_ITEM_TYPES__FK_ALLOWED_ITEM_TYPES_TO_CONTAINER_TYPE = Internal.createForeignKey(AllowedItemTypes.ALLOWED_ITEM_TYPES, DSL.name("fk_allowed_item_types_to_container_type"), new TableField[] { AllowedItemTypes.ALLOWED_ITEM_TYPES.ID_CONTAINER_TYPE }, Keys.PK_CONTAINER_TYPE, new TableField[] { ContainerType.CONTAINER_TYPE.ID }, true, ForeignKeyRule.RESTRICT, ForeignKeyRule.RESTRICT);
+    public static final ForeignKey<AllowedItemTypesRecord, ItemTypeRecord> ALLOWED_ITEM_TYPES__FK_ALLOWED_ITEM_TYPES_TO_ITEM_TYPE = Internal.createForeignKey(AllowedItemTypes.ALLOWED_ITEM_TYPES, DSL.name("fk_allowed_item_types_to_item_type"), new TableField[] { AllowedItemTypes.ALLOWED_ITEM_TYPES.ID_ITEM_TYPE }, Keys.PK_ITEM_TYPE, new TableField[] { ItemType.ITEM_TYPE.ID }, true, ForeignKeyRule.RESTRICT, ForeignKeyRule.RESTRICT);
+    public static final ForeignKey<BricklinkTokensRecord, AccountRecord> BRICKLINK_TOKENS__FK_BRICKLINK_TOKENS_TO_ACCOUNT = Internal.createForeignKey(BricklinkTokens.BRICKLINK_TOKENS, DSL.name("fk_bricklink_tokens_to_account"), new TableField[] { BricklinkTokens.BRICKLINK_TOKENS.ID_ACCOUNT }, Keys.PK_ACCOUNT, new TableField[] { Account.ACCOUNT.ID }, true, ForeignKeyRule.CASCADE, ForeignKeyRule.CASCADE);
+    public static final ForeignKey<BricksetTokensRecord, AccountRecord> BRICKSET_TOKENS__FK_BRICKSET_TOKENS_TO_ACCOUNT = Internal.createForeignKey(BricksetTokens.BRICKSET_TOKENS, DSL.name("fk_brickset_tokens_to_account"), new TableField[] { BricksetTokens.BRICKSET_TOKENS.ID_ACCOUNT }, Keys.PK_ACCOUNT, new TableField[] { Account.ACCOUNT.ID }, true, ForeignKeyRule.CASCADE, ForeignKeyRule.CASCADE);
+    public static final ForeignKey<ColorInfoRecord, ColorRecord> COLOR_INFO__FK_COLOR_INFO_TO_COLOR = Internal.createForeignKey(ColorInfo.COLOR_INFO, DSL.name("fk_color_info_to_color"), new TableField[] { ColorInfo.COLOR_INFO.ID_COLOR }, Keys.PK_COLOR, new TableField[] { Color.COLOR.ID }, true, ForeignKeyRule.RESTRICT, ForeignKeyRule.RESTRICT);
+    public static final ForeignKey<ColorInfoRecord, ColorSourceRecord> COLOR_INFO__FK_COLOR_INFO_TO_COLOR_SOURCE = Internal.createForeignKey(ColorInfo.COLOR_INFO, DSL.name("fk_color_info_to_color_source"), new TableField[] { ColorInfo.COLOR_INFO.ID_COLOR_SOURCE }, Keys.PKEY_COLOR_SOURCE, new TableField[] { ColorSource.COLOR_SOURCE.ID }, true, ForeignKeyRule.RESTRICT, ForeignKeyRule.RESTRICT);
+    public static final ForeignKey<ColorInfoRecord, RgbaRecord> COLOR_INFO__FK_COLOR_INFO_TO_RGBA = Internal.createForeignKey(ColorInfo.COLOR_INFO, DSL.name("fk_color_info_to_rgba"), new TableField[] { ColorInfo.COLOR_INFO.ID_RGBA }, Keys.PK_RGPA, new TableField[] { Rgba.RGBA.ID }, true, ForeignKeyRule.RESTRICT, ForeignKeyRule.RESTRICT);
+    public static final ForeignKey<ContainerRecord, ContainerTypeRecord> CONTAINER__FK_CONTAINER_TO_CONTAINER_TYPE = Internal.createForeignKey(Container.CONTAINER, DSL.name("fk_container_to_container_type"), new TableField[] { Container.CONTAINER.ID_CONTAINER_TYPE }, Keys.PK_CONTAINER_TYPE, new TableField[] { ContainerType.CONTAINER_TYPE.ID }, true, ForeignKeyRule.RESTRICT, ForeignKeyRule.RESTRICT);
+    public static final ForeignKey<ContainerCompositionRecord, ContainerRecord> CONTAINER_COMPOSITION__FK_CONTAINER_COMPOSITION_TO_CONTAINER = Internal.createForeignKey(ContainerComposition.CONTAINER_COMPOSITION, DSL.name("fk_container_composition_to_container"), new TableField[] { ContainerComposition.CONTAINER_COMPOSITION.ID_CONTAINER }, Keys.PK_CONTAINER, new TableField[] { Container.CONTAINER.ID }, true, ForeignKeyRule.RESTRICT, ForeignKeyRule.RESTRICT);
+    public static final ForeignKey<ContainerCompositionRecord, LockerRecord> CONTAINER_COMPOSITION__FK_CONTAINER_COMPOSITION_TO_LOCKER = Internal.createForeignKey(ContainerComposition.CONTAINER_COMPOSITION, DSL.name("fk_container_composition_to_locker"), new TableField[] { ContainerComposition.CONTAINER_COMPOSITION.ID_LOCKER }, Keys.PK_LOCKER, new TableField[] { Locker.LOCKER.ID }, true, ForeignKeyRule.RESTRICT, ForeignKeyRule.RESTRICT);
+    public static final ForeignKey<LockedAccountRecord, AccountRecord> LOCKED_ACCOUNT__FK_LOCKED_ACCOUNT_TO_ACCOUNT = Internal.createForeignKey(LockedAccount.LOCKED_ACCOUNT, DSL.name("fk_locked_account_to_account"), new TableField[] { LockedAccount.LOCKED_ACCOUNT.ID_ACCOUNT }, Keys.PK_ACCOUNT, new TableField[] { Account.ACCOUNT.ID }, true, ForeignKeyRule.CASCADE, ForeignKeyRule.RESTRICT);
+    public static final ForeignKey<LockerRecord, LockerSizeRecord> LOCKER__FK_LOCKER_TO_CONTAINER = Internal.createForeignKey(Locker.LOCKER, DSL.name("fk_locker_to_container"), new TableField[] { Locker.LOCKER.ID_LOCKER_SIZE }, Keys.PK_LOCKER_SIZE, new TableField[] { LockerSize.LOCKER_SIZE.ID }, true, ForeignKeyRule.RESTRICT, ForeignKeyRule.RESTRICT);
+    public static final ForeignKey<PrivateContainerRecord, AccountRecord> PRIVATE_CONTAINER__FK_PRIVATE_CONTAINER_TO_ACCOUNT = Internal.createForeignKey(PrivateContainer.PRIVATE_CONTAINER, DSL.name("fk_private_container_to_account"), new TableField[] { PrivateContainer.PRIVATE_CONTAINER.ID_ACCOUNT }, Keys.PK_ACCOUNT, new TableField[] { Account.ACCOUNT.ID }, true, ForeignKeyRule.RESTRICT, ForeignKeyRule.RESTRICT);
+    public static final ForeignKey<PrivateContainerRecord, ContainerRecord> PRIVATE_CONTAINER__FK_PRIVATE_CONTAINER_TO_CONTAINER = Internal.createForeignKey(PrivateContainer.PRIVATE_CONTAINER, DSL.name("fk_private_container_to_container"), new TableField[] { PrivateContainer.PRIVATE_CONTAINER.ID_CONTAINER }, Keys.PK_CONTAINER, new TableField[] { Container.CONTAINER.ID }, true, ForeignKeyRule.CASCADE, ForeignKeyRule.CASCADE);
+    public static final ForeignKey<RebrickableTokensRecord, AccountRecord> REBRICKABLE_TOKENS__FK_REBRICKABLE_TOKENS_TO_ACCOUNT = Internal.createForeignKey(RebrickableTokens.REBRICKABLE_TOKENS, DSL.name("fk_rebrickable_tokens_to_account"), new TableField[] { RebrickableTokens.REBRICKABLE_TOKENS.ID_ACCOUNT }, Keys.PK_ACCOUNT, new TableField[] { Account.ACCOUNT.ID }, true, ForeignKeyRule.CASCADE, ForeignKeyRule.CASCADE);
+    public static final ForeignKey<SharedContainerRecord, ContainerRecord> SHARED_CONTAINER__FK_SHARED_CONTAINER_TO_CONTAINER = Internal.createForeignKey(SharedContainer.SHARED_CONTAINER, DSL.name("fk_shared_container_to_container"), new TableField[] { SharedContainer.SHARED_CONTAINER.ID_CONTAINER }, Keys.PK_CONTAINER, new TableField[] { Container.CONTAINER.ID }, true, ForeignKeyRule.CASCADE, ForeignKeyRule.CASCADE);
 }

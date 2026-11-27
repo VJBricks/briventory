@@ -11,8 +11,14 @@ import orm.models.ValidatableModel;
 import play.data.validation.ValidationError;
 import repositories.LockerSizesRepository;
 
+import java.util.Objects;
+
 import static jooq.Tables.LOCKER;
 
+/**
+ * The {@code Locker} class is the representation of the table {@code locker} in the <em>Briventory</em> database: a
+ * single compartment of a {@link Container} (a drawer, a box...), of a given {@link LockerSize}.
+ */
 public final class Locker extends Model implements
     PersistableModel1<Locker, LockerRecord>,
     ValidatableModel<ValidationError>,
@@ -59,21 +65,24 @@ public final class Locker extends Model implements
   @Override
   public LockerRecord createRecord1(final DSLContext dslContext) {
     final LockerRecord lockerRecord = dslContext.newRecord(LOCKER);
-    return lockerRecord.setId(id)
-                       .setIdLockerSize(lockerSizeLoader.getKey());
+    lockerRecord.setIdLockerSize(lockerSizeLoader.getKey());
+    // A new locker leaves its identifier to the database (bigserial): an explicit NULL would be inserted as is.
+    if (id != null) {
+      lockerRecord.setId(id);
+    }
+    return lockerRecord;
   }
 
-  public void refresh1(final LockerRecord lockerRecord) { id = lockerRecord.getId(); }
+  @Override
+  public void refresh1(final LockerRecord lockerRecord) {
+    id = lockerRecord.getId();
+  }
 
   // *******************************************************************************************************************
   // DeletableModel Overrides
   // *******************************************************************************************************************
 
-  /**
-   * @param dslContext the {@link DSLContext}.
-   *
-   * @return
-   */
+  /** {@inheritDoc} */
   @Override
   public LockerRecord createDeletionRecord(final DSLContext dslContext) {
     return createRecord1(dslContext);
@@ -83,8 +92,68 @@ public final class Locker extends Model implements
   // Getters & Setters
   // *******************************************************************************************************************
 
-  public void setIdLockerSize(final Long idLockerSize) { lockerSizeLoader.setKey(idLockerSize); }
+  // *******************************************************************************************************************
+  // Object Overrides
+  // *******************************************************************************************************************
 
-  public void setPosition(final Short position) { this.position = position; }
+  /**
+   * Two lockers are equal when they have the same identifier, size and position: the lockers loader of a container
+   * compares the lockers it holds with those of the database to know whether they changed.
+   *
+   * @param o the object to compare with.
+   *
+   * @return {@code true} if {@code o} is a {@link Locker} with the same identifier, size and position.
+   */
+  @Override
+  public boolean equals(final Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (!(o instanceof Locker other)) {
+      return false;
+    }
+    return Objects.equals(id, other.id)
+           && Objects.equals(getIdLockerSize(), other.getIdLockerSize())
+           && Objects.equals(position, other.position);
+  }
+
+  /** @return the hash code of the identifier, size and position, consistent with {@link #equals(Object)}. */
+  @Override
+  public int hashCode() {
+    return Objects.hash(id, getIdLockerSize(), position);
+  }
+
+  /** @return the identifier, {@code null} until this locker is persisted. */
+  public Long getId() {
+    return id;
+  }
+
+  /** @return the identifier of the {@link LockerSize} of this locker. */
+  public Long getIdLockerSize() {
+    return lockerSizeLoader.getKey();
+  }
+
+  /** @return the position of this locker in its container. */
+  public Short getPosition() {
+    return position;
+  }
+
+  /**
+   * Sets the identifier of the {@link LockerSize} of this locker.
+   *
+   * @param idLockerSize the identifier of the {@link LockerSize}.
+   */
+  public void setIdLockerSize(final Long idLockerSize) {
+    lockerSizeLoader.setKey(idLockerSize);
+  }
+
+  /**
+   * Sets the position of this locker in its container.
+   *
+   * @param position the position of the locker in its container.
+   */
+  public void setPosition(final Short position) {
+    this.position = position;
+  }
 
 }

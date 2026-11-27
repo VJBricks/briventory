@@ -65,19 +65,27 @@ public final class RebrickableTokensForm implements Validatable<List<ValidationE
   // *******************************************************************************************************************
 
   /** @return {@code true} if it the model does not exist, otherwise {@code false}. */
-  public boolean isNew() { return isNew; }
+  public boolean isNew() {
+    return isNew;
+  }
 
   /** Sets this form as a filled form. */
-  public void setAsFilled() { isNew = false; }
+  public void setAsFilled() {
+    isNew = false;
+  }
 
   /** @return the API key. */
-  public String getKey() { return key; }
+  public String getKey() {
+    return key;
+  }
 
   /**
    * Sets the API key.
    *
    * @param key the API key.
    */
-  public void setKey(final String key) { this.key = key; }
+  public void setKey(final String key) {
+    this.key = key;
+  }
 
 }

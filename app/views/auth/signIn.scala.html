@@ -6,15 +6,13 @@
 @this(lite: templates.lite)
 @(form: Form[SignInForm])(implicit messages: Messages, request: Http.Request)
 
-  @implicitField = @{
+  @implicitField: FieldConstructor = @{
     FieldConstructor(templates.bootstrapFieldConstructor.f)
   }
 
   @lite(title = messages("auth.signIn.title")) {
 
-    <div class="container-fluid">
-      <div class="row h-100 justify-content-center align-items-center">
-        <div class="light-gray-box col-10 col-md-8 col-lg-6">
+        <div>
           <h2 class="form-title">@messages("auth.signIn.title")</h2>
           @if(form.hasGlobalErrors) {
             <div class="alert alert-danger" role="alert">
@@ -49,6 +47,4 @@
             </div>
           }
         </div>
-      </div>
-    </div>
   }

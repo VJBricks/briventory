@@ -1,69 +1,75 @@
 package models;
 
-import jooq.tables.records.ColorSourceRecord;
+import ch.varani.vorm.Column;
+import ch.varani.vorm.Entity;
+import ch.varani.vorm.Id;
+import ch.varani.vorm.PrimaryKey;
 import org.jooq.DSLContext;
 import orm.Model;
-import orm.models.PersistableModel1;
 import orm.models.ValidatableModel;
 import play.data.validation.ValidationError;
+import repositories.ColorsSourcesRepository;
 
 import java.util.LinkedList;
 import java.util.List;
 
-import static jooq.Tables.COLOR_SOURCE;
-
 /**
- * The {@code ColorsSource} class is the representation of the table {@code colors_source} in the <em>Briventory</em>
- * database.
+ * The {@code ColorsSource} class is a known source of colors (a name and a URL), one of which an {@link Account} can
+ * use as its default. Mapped to the table {@code color_source} by vORM.
  */
-public final class ColorsSource extends Model implements PersistableModel1<ColorsSource, ColorSourceRecord>,
-    ValidatableModel<ValidationError> {
+@Entity(value = jooq.tables.ColorSource.class, repository = ColorsSourcesRepository.class)
+public final class ColorsSource extends Model implements ValidatableModel<ValidationError> {
 
   // *******************************************************************************************************************
   // Attributes
   // *******************************************************************************************************************
-  /** The id of this {@link ColorsSource}. */
-  private Long id;
+  /** The identifier of this {@link ColorsSource}. */
+  @PrimaryKey
+  @Column
+  private Id<ColorsSource> id;
   /** The name. */
+  @Column
   private String name;
-  /** The URI of this {@link ColorsSource}. */
+  /** The URL of this {@link ColorsSource}. */
+  @Column
   private String url;
 
   // *******************************************************************************************************************
   // Construction & Initialization
   // *******************************************************************************************************************
+
+  /** Creates an empty {@link ColorsSource}, which vORM fills from the database. */
+  ColorsSource() {
+    super();
+  }
+
+  /**
+   * Creates an instance of {@link ColorsSource}.
+   *
+   * @param id the identifier.
+   * @param name the name.
+   * @param url the URL of the source.
+   */
   public ColorsSource(final long id, final String name, final String url) {
-    this.id = id;
+    this.id = Id.of(id);
     this.name = name;
     this.url = url;
   }
 
   // *******************************************************************************************************************
-  // PersistableModel1 Overrides
-  // *******************************************************************************************************************
-
-  @Override
-  public ColorSourceRecord createRecord1(final DSLContext dslContext) {
-    final ColorSourceRecord colorSourceRecord = dslContext.newRecord(COLOR_SOURCE);
-    return colorSourceRecord.setId(id)
-                            .setName(name)
-                            .setUrl(url);
-  }
-
-  public void refresh1(final ColorSourceRecord colorSourceRecord) { id = colorSourceRecord.getId(); }
-
-  // *******************************************************************************************************************
-  // IValidatableEntity Overrides
+  // ValidatableModel Overrides
   // *******************************************************************************************************************
 
   /** {@inheritDoc} */
   @Override
   public List<ValidationError> validate(final DSLContext dslContext) {
     List<ValidationError> errors = new LinkedList<>();
-    if (name == null || name.isBlank())
+    if (name == null || name.isBlank()) {
       errors.add(new ValidationError("name", "colorsSource.error.name.empty"));
-    if (url == null || url.isBlank())
+    }
+    if (url == null || url.isBlank()) {
       errors.add(new ValidationError("url", "colorsSource.error.url.empty"));
+    }
     return errors;
   }
 
@@ -71,8 +77,10 @@ public final class ColorsSource extends Model implements PersistableModel1<Color
   // Getters & Setters
   // *******************************************************************************************************************
 
-  /** @return the id of this {@link ColorsSource}. */
-  public Long getId() { return id; }
+  /** @return the identifier of this {@link ColorsSource}. */
+  public Id<ColorsSource> getId() {
+    return id;
+  }
 
   /**
    * Sets the identifier.
@@ -81,13 +89,15 @@ public final class ColorsSource extends Model implements PersistableModel1<Color
    *
    * @return this instance.
    */
-  ColorsSource setId(final long id) {
+  ColorsSource setId(final Id<ColorsSource> id) {
     this.id = id;
     return this;
   }
 
   /** @return the name of the source. */
-  public String getName() { return name; }
+  public String getName() {
+    return name;
+  }
 
   /**
    * Sets the name.
@@ -102,7 +112,9 @@ public final class ColorsSource extends Model implements PersistableModel1<Color
   }
 
   /** @return the URL for the source. */
-  public String getUrl() { return url; }
+  public String getUrl() {
+    return url;
+  }
 
   /**
    * Sets the URL.

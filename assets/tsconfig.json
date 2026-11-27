@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "noEmitOnError": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "target": "es2022",
+    "lib": ["dom", "dom.iterable", "es2022"],
+    "paths": {
+      "@lib/*": ["./ts/lib/*"]
+    },
+    "module": "preserve",
+    "moduleResolution": "bundler"
+  },
+  "include": ["ts/**/*"]
+}

@@ -9,13 +9,16 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotNull;
-import jooq.tables.Administrator;
-import org.jooq.Record1;
-import org.jooq.impl.UpdatableRecordImpl;
+
+import java.beans.ConstructorProperties;
 
 import javax.annotation.Nonnull;
 import javax.annotation.processing.Generated;
-import java.beans.ConstructorProperties;
+
+import jooq.tables.Administrator;
+
+import org.jooq.Record1;
+import org.jooq.impl.UpdatableRecordImpl;
 
 
 /**
@@ -35,7 +38,7 @@ import java.beans.ConstructorProperties;
 )
 public class AdministratorRecord extends UpdatableRecordImpl<AdministratorRecord> {
 
-    private static final long serialVersionUID = 1565717579;
+    private static final long serialVersionUID = 1599382817;
 
     /**
      * Setter for <code>public.administrator.id_account</code>.
@@ -85,6 +88,6 @@ public class AdministratorRecord extends UpdatableRecordImpl<AdministratorRecord
         super(Administrator.ADMINISTRATOR);
 
         setIdAccount(idAccount);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

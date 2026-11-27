@@ -1,43 +1,30 @@
 package orm;
 
 import org.jooq.DSLContext;
-import org.jooq.UpdatableRecord;
 
 import java.util.List;
 
+/**
+ * {@code ModelActions} gathers static helpers producing the {@link Action} instances to execute when a model is
+ * persisted.
+ */
 public final class ModelActions {
 
+  /** Hides the constructor of this utility class. */
   private ModelActions() { /* Utility class. */ }
 
-  /*public static <V, R extends UpdatableRecord<R>,
-                    P extends PersistableModel1<R>
-                          & ValidatableModel<V>
-                          & DeletableModel<V, R>> void fromPersistableAndDeletable(final List<ModelAction> actions,
-                                                                                   final P oldModel,
-                                                                                   final P newModel) {
-    if (newModel == null && oldModel != null)
-      actions.add(new DeleteAction<>(oldModel));
-    if (oldModel != null)
-      actions.add(new PersistAction1<>(newModel));
-  }*/
-
-  public static <V, R extends UpdatableRecord<R>, M extends Model> void from(final M oldModel, final M newModel) {
-
-  }
-
-  /*public static <V, R extends UpdatableRecord<R>,
-                    P extends PersistableModel1<R> & ValidatableModel<V>> void fromPersistable(
-      final List<ModelAction> actions, final P newModel) {
-    if (newModel != null)
-      actions.add(new PersistAction1<>(newModel));
-  }*/
-
-  /*public static <V, R extends UpdatableRecord<R>, P extends DeletableModel<V, R>> void fromDeletable(
-      final List<ModelAction> actions, final P oldModel, final P newModel) {
-    if (newModel == null && oldModel != null)
-      actions.add(new DeleteAction<>(oldModel));
-  }*/
-
+  /**
+   * Returns the actions produced by the provided {@link LazyLoader}, depending on its key and on its value (for
+   * instance the persistence of a value that has been modified). A loader that has never been fetched has nothing to
+   * persist.
+   *
+   * @param dslContext the {@link DSLContext}.
+   * @param lazyLoader the {@link LazyLoader} whose actions are requested.
+   * @param <K> the type of the key of the loader.
+   * @param <V> the type of the value of the loader.
+   *
+   * @return the {@link List} of {@link Action} instances to execute, possibly empty.
+   */
   public static <K, V> List<Action> fromLazyLoader(final DSLContext dslContext,
                                                    final LazyLoader<K, V> lazyLoader) {
     return lazyLoader.createActions(dslContext);

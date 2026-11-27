@@ -4,17 +4,24 @@
 package jooq.tables.records;
 
 
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
-import jooq.tables.ContainerType;
-import org.jooq.Record1;
-import org.jooq.impl.UpdatableRecordImpl;
+
+import java.beans.ConstructorProperties;
 
 import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
 import javax.annotation.processing.Generated;
-import java.beans.ConstructorProperties;
+
+import jooq.tables.ContainerType;
+
+import org.jooq.Record1;
+import org.jooq.impl.UpdatableRecordImpl;
 
 
 /**
@@ -34,12 +41,12 @@ import java.beans.ConstructorProperties;
 )
 public class ContainerTypeRecord extends UpdatableRecordImpl<ContainerTypeRecord> {
 
-    private static final long serialVersionUID = -180542311;
+    private static final long serialVersionUID = -682449891;
 
     /**
      * Setter for <code>public.container_type.id</code>.
      */
-    public ContainerTypeRecord setId(@Nullable Long value) {
+    public ContainerTypeRecord setId(Long value) {
         set(0, value);
         return this;
     }
@@ -49,8 +56,7 @@ public class ContainerTypeRecord extends UpdatableRecordImpl<ContainerTypeRecord
      */
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id")
-    @Nullable
+    @Column(name = "id", nullable = false)
     public Long getId() {
         return (Long) get(0);
     }
@@ -113,7 +119,7 @@ public class ContainerTypeRecord extends UpdatableRecordImpl<ContainerTypeRecord
     /**
      * Setter for <code>public.container_type.number_formatting</code>.
      */
-    public ContainerTypeRecord setNumberFormatting(@Nullable String value) {
+    public ContainerTypeRecord setNumberFormatting(String value) {
         set(4, value);
         return this;
     }
@@ -121,9 +127,8 @@ public class ContainerTypeRecord extends UpdatableRecordImpl<ContainerTypeRecord
     /**
      * Getter for <code>public.container_type.number_formatting</code>.
      */
-    @Column(name = "number_formatting", length = 256)
+    @Column(name = "number_formatting", nullable = false, length = 256)
     @Size(max = 256)
-    @Nullable
     public String getNumberFormatting() {
         return (String) get(4);
     }
@@ -153,7 +158,7 @@ public class ContainerTypeRecord extends UpdatableRecordImpl<ContainerTypeRecord
      * Create a detached, initialised ContainerTypeRecord
      */
     @ConstructorProperties({ "id", "name", "minLockers", "maxLockers", "numberFormatting" })
-    public ContainerTypeRecord(@Nullable Long id, @Nonnull String name, @Nonnull Short minLockers, @Nonnull Short maxLockers, @Nullable String numberFormatting) {
+    public ContainerTypeRecord(Long id, @Nonnull String name, @Nonnull Short minLockers, @Nonnull Short maxLockers, String numberFormatting) {
         super(ContainerType.CONTAINER_TYPE);
 
         setId(id);
@@ -161,6 +166,6 @@ public class ContainerTypeRecord extends UpdatableRecordImpl<ContainerTypeRecord
         setMinLockers(minLockers);
         setMaxLockers(maxLockers);
         setNumberFormatting(numberFormatting);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

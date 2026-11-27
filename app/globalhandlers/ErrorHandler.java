@@ -1,13 +1,11 @@
 package globalhandlers;
 
 import com.typesafe.config.Config;
-import controllers.ErrorsController;
 import play.Environment;
 import play.api.OptionalSourceMapper;
 import play.api.UsefulException;
 import play.api.routing.Router;
 import play.http.DefaultHttpErrorHandler;
-import play.i18n.MessagesApi;
 import play.mvc.Http.RequestHeader;
 import play.mvc.Result;
 import play.mvc.Results;
@@ -18,16 +16,13 @@ import javax.inject.Singleton;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 
+/**
+ * {@code ErrorHandler} is the HTTP error handler of the application. In production, a server error produces a plain
+ * text {@code 500} response with the message of the exception; a forbidden request always produces a plain text
+ * {@code 403} response. The other errors keep the behaviour of {@link DefaultHttpErrorHandler}.
+ */
 @Singleton
 public final class ErrorHandler extends DefaultHttpErrorHandler {
-
-  // *******************************************************************************************************************
-  // Injected Attributes
-  // *******************************************************************************************************************
-  /** The injected instance of {@link MessagesApi}. */
-  private final MessagesApi messagesApi;
-  /** The injected instance of {@link ErrorsController}. */
-  private final ErrorsController errorsController;
 
   // *******************************************************************************************************************
   // Construction & Initialization
@@ -40,16 +35,11 @@ public final class ErrorHandler extends DefaultHttpErrorHandler {
    * @param environment the {@link Environment} instance.
    * @param sourceMapper the {@link OptionalSourceMapper} instance.
    * @param routes the {@link Provider} instance.
-   * @param errorsController the {@link ErrorsController} instance.
-   * @param messagesApi the {@link MessagesApi} instance.
    */
   @Inject
   public ErrorHandler(final Config config, final Environment environment, final OptionalSourceMapper sourceMapper,
-                      final Provider<Router> routes, final ErrorsController errorsController,
-                      final MessagesApi messagesApi) {
+                      final Provider<Router> routes) {
     super(config, environment, sourceMapper, routes);
-    this.errorsController = errorsController;
-    this.messagesApi = messagesApi;
   }
 
   @Override

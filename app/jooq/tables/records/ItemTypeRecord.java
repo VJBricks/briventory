@@ -4,17 +4,23 @@
 package jooq.tables.records;
 
 
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
-import jooq.tables.ItemType;
-import org.jooq.Record1;
-import org.jooq.impl.UpdatableRecordImpl;
+
+import java.beans.ConstructorProperties;
 
 import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
 import javax.annotation.processing.Generated;
-import java.beans.ConstructorProperties;
+
+import jooq.tables.ItemType;
+
+import org.jooq.Record1;
+import org.jooq.impl.UpdatableRecordImpl;
 
 
 /**
@@ -37,7 +43,7 @@ import java.beans.ConstructorProperties;
 )
 public class ItemTypeRecord extends UpdatableRecordImpl<ItemTypeRecord> {
 
-    private static final long serialVersionUID = 1592382087;
+    private static final long serialVersionUID = 1591491415;
 
     /**
      * Setter for <code>public.item_type.id</code>.
@@ -99,7 +105,7 @@ public class ItemTypeRecord extends UpdatableRecordImpl<ItemTypeRecord> {
     /**
      * Setter for <code>public.item_type.dimension_in_stud</code>.
      */
-    public ItemTypeRecord setDimensionInStud(@Nullable Boolean value) {
+    public ItemTypeRecord setDimensionInStud(Boolean value) {
         set(3, value);
         return this;
     }
@@ -107,8 +113,7 @@ public class ItemTypeRecord extends UpdatableRecordImpl<ItemTypeRecord> {
     /**
      * Getter for <code>public.item_type.dimension_in_stud</code>.
      */
-    @Column(name = "dimension_in_stud")
-    @Nullable
+    @Column(name = "dimension_in_stud", nullable = false)
     public Boolean getDimensionInStud() {
         return (Boolean) get(3);
     }
@@ -138,13 +143,13 @@ public class ItemTypeRecord extends UpdatableRecordImpl<ItemTypeRecord> {
      * Create a detached, initialised ItemTypeRecord
      */
     @ConstructorProperties({ "id", "name", "code", "dimensionInStud" })
-    public ItemTypeRecord(@Nonnull Long id, @Nonnull String name, @Nonnull String code, @Nullable Boolean dimensionInStud) {
+    public ItemTypeRecord(@Nonnull Long id, @Nonnull String name, @Nonnull String code, Boolean dimensionInStud) {
         super(ItemType.ITEM_TYPE);
 
         setId(id);
         setName(name);
         setCode(code);
         setDimensionInStud(dimensionInStud);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

@@ -1,0 +1,26 @@
+@use "tokens" as t;
+
+// The background of every page: soft blobs of the brand colours on a light (or dark) base, fixed behind the content,
+// so that the glass panels have something to blur.
+
+:root,
+[data-bs-theme="light"] {
+  --bv-page-base: #eef1f6;
+  --bv-blob-alpha: 0.55;
+}
+
+[data-bs-theme="dark"] {
+  --bv-page-base: #0f1720;
+  --bv-blob-alpha: 0.35;
+}
+
+body.page-background {
+  min-height: 100vh;
+  background-color: var(--bv-page-base);
+  background-image:
+    radial-gradient(40rem 30rem at 10% 10%, rgba(t.$brick-yellow, var(--bv-blob-alpha)), transparent 70%),
+    radial-gradient(36rem 28rem at 90% 15%, rgba(t.$brick-blue, var(--bv-blob-alpha)), transparent 70%),
+    radial-gradient(40rem 30rem at 80% 90%, rgba(t.$brick-red, var(--bv-blob-alpha)), transparent 70%),
+    radial-gradient(34rem 26rem at 15% 85%, rgba(t.$brick-green, var(--bv-blob-alpha)), transparent 70%);
+  background-attachment: fixed;
+}

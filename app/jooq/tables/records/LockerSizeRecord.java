@@ -4,17 +4,25 @@
 package jooq.tables.records;
 
 
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
-import jooq.tables.LockerSize;
-import org.jooq.Record1;
-import org.jooq.impl.UpdatableRecordImpl;
+
+import java.beans.ConstructorProperties;
 
 import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
 import javax.annotation.processing.Generated;
-import java.beans.ConstructorProperties;
+
+import jooq.tables.LockerSize;
+
+import org.jooq.Record1;
+import org.jooq.impl.UpdatableRecordImpl;
 
 
 /**
@@ -37,12 +45,12 @@ import java.beans.ConstructorProperties;
 )
 public class LockerSizeRecord extends UpdatableRecordImpl<LockerSizeRecord> {
 
-    private static final long serialVersionUID = -593156395;
+    private static final long serialVersionUID = -1121648963;
 
     /**
      * Setter for <code>public.locker_size.id</code>.
      */
-    public LockerSizeRecord setId(@Nullable Long value) {
+    public LockerSizeRecord setId(Long value) {
         set(0, value);
         return this;
     }
@@ -52,8 +60,7 @@ public class LockerSizeRecord extends UpdatableRecordImpl<LockerSizeRecord> {
      */
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id")
-    @Nullable
+    @Column(name = "id", nullable = false)
     public Long getId() {
         return (Long) get(0);
     }
@@ -156,7 +163,7 @@ public class LockerSizeRecord extends UpdatableRecordImpl<LockerSizeRecord> {
      * Create a detached, initialised LockerSizeRecord
      */
     @ConstructorProperties({ "id", "name", "length", "width", "height" })
-    public LockerSizeRecord(@Nullable Long id, @Nonnull String name, @Nonnull Double length, @Nonnull Double width, @Nonnull Double height) {
+    public LockerSizeRecord(Long id, @Nonnull String name, @Nonnull Double length, @Nonnull Double width, @Nonnull Double height) {
         super(LockerSize.LOCKER_SIZE);
 
         setId(id);
@@ -164,6 +171,6 @@ public class LockerSizeRecord extends UpdatableRecordImpl<LockerSizeRecord> {
         setLength(length);
         setWidth(width);
         setHeight(height);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

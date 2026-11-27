@@ -4,14 +4,15 @@
 package jooq;
 
 
-import org.jooq.Constants;
-import org.jooq.Schema;
-import org.jooq.impl.CatalogImpl;
+import java.util.Arrays;
+import java.util.List;
 
 import javax.annotation.Nonnull;
 import javax.annotation.processing.Generated;
-import java.util.Arrays;
-import java.util.List;
+
+import org.jooq.Constants;
+import org.jooq.Schema;
+import org.jooq.impl.CatalogImpl;
 
 
 /**
@@ -26,7 +27,7 @@ import java.util.List;
 @SuppressWarnings({ "all", "unchecked", "rawtypes", "this-escape" })
 public class DefaultCatalog extends CatalogImpl {
 
-    private static final long serialVersionUID = 337088828;
+    private static final long serialVersionUID = 1841529918;
 
     /**
      * The reference instance of <code>DEFAULT_CATALOG</code>
@@ -34,7 +35,7 @@ public class DefaultCatalog extends CatalogImpl {
     public static final DefaultCatalog DEFAULT_CATALOG = new DefaultCatalog();
 
     /**
-     * The schema <code>public</code>.
+     * standard public schema
      */
     public final Public PUBLIC = Public.PUBLIC;
 
@@ -54,10 +55,10 @@ public class DefaultCatalog extends CatalogImpl {
     }
 
     /**
-     * A reference to the 3.19 minor release of the code generator. If this
+     * A reference to the 3.21 minor release of the code generator. If this
      * doesn't compile, it's because the runtime library uses an older minor
-     * release, namely: 3.19. You can turn off the generation of this reference
+     * release, namely: 3.21. You can turn off the generation of this reference
      * by specifying /configuration/generator/generate/jooqVersionReference
      */
-    private static final String REQUIRE_RUNTIME_JOOQ_VERSION = Constants.VERSION_3_19;
+    private static final String REQUIRE_RUNTIME_JOOQ_VERSION = Constants.VERSION_3_21;
 }

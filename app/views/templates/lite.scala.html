@@ -1,21 +1,17 @@
-@import utils.BriventoryBuildInfo
-@import org.webjars.play.WebJarsUtil
-
+@*
+ * The layout of the pages reachable without being signed in (sign-in, sign-up, status, credits, errors): the logo of
+ * Briventory above one glass panel holding the page (DESIGN.md, section 2.5).
+ *@
 @this(main: templates.main)
-@(title: String, stylesheets: List[Call] = Nil, javascripts: List[Call] = Nil, webJarsJsAssets: List[WebJarsUtil#WebJarAsset] = Nil)(content: Html)(implicit messages: play.i18n.Messages)
+@(title: String, stylesheets: List[Call] = Nil, javascripts: List[Call] = Nil)(content: Html)(implicit request: Http.Request, messages: play.i18n.Messages)
 
-@main(
-  title = title,
-  stylesheets = routes.Assets.versioned("stylesheets/lite.css") :: stylesheets.toList,
-  javascripts = javascripts,
-  webJarsJsAssets = webJarsJsAssets) {
-  <div class="lite">
-    <div class="title">
-      <img src="@routes.Assets.versioned("images/briventory.png")" alt="@BriventoryBuildInfo.name"></img><h1>
-      Briventory</h1>
+@main(title, stylesheets, javascripts) {
+  <main class="lite">
+    <div class="lite-title">
+      <img src="@routes.Assets.versioned("images/briventory.png")" alt=""><h1>@utils.BriventoryBuildInfo.name</h1>
     </div>
-    <div class="lite-container">
-    @content
+    <div class="lite-panel glass">
+      @content
     </div>
-  </div>
+  </main>
 }

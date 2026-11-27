@@ -71,7 +71,7 @@ public final class GlobalController extends Controller {
     final Optional<Account> accountOptional = sessionHelper.retrieveAccount(request);
     if (accountOptional.isPresent()) {
       final var preferred = messagesApi.preferred(request);
-      return ok(index.render(accountOptional.get(), preferred));
+      return ok(index.render(accountOptional.get(), request, preferred));
     }
     return errorsController.forbidden(request);
 

@@ -9,12 +9,15 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
-import jooq.tables.Configuration;
-import org.jooq.impl.TableRecordImpl;
+
+import java.beans.ConstructorProperties;
 
 import javax.annotation.Nonnull;
 import javax.annotation.processing.Generated;
-import java.beans.ConstructorProperties;
+
+import jooq.tables.Configuration;
+
+import org.jooq.impl.TableRecordImpl;
 
 
 /**
@@ -34,7 +37,7 @@ import java.beans.ConstructorProperties;
 )
 public class ConfigurationRecord extends TableRecordImpl<ConfigurationRecord> {
 
-    private static final long serialVersionUID = -212330591;
+    private static final long serialVersionUID = -178665353;
 
     /**
      * Setter for <code>public.configuration.database_revision</code>. The
@@ -78,6 +81,6 @@ public class ConfigurationRecord extends TableRecordImpl<ConfigurationRecord> {
         super(Configuration.CONFIGURATION);
 
         setDatabaseRevision(databaseRevision);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

@@ -4,15 +4,22 @@
 package jooq.tables.records;
 
 
-import jakarta.persistence.*;
-import jooq.tables.Color;
-import org.jooq.Record1;
-import org.jooq.impl.UpdatableRecordImpl;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+import java.beans.ConstructorProperties;
 
 import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
 import javax.annotation.processing.Generated;
-import java.beans.ConstructorProperties;
+
+import jooq.tables.Color;
+
+import org.jooq.Record1;
+import org.jooq.impl.UpdatableRecordImpl;
 
 
 /**
@@ -32,12 +39,12 @@ import java.beans.ConstructorProperties;
 )
 public class ColorRecord extends UpdatableRecordImpl<ColorRecord> {
 
-    private static final long serialVersionUID = 255626747;
+    private static final long serialVersionUID = 219093979;
 
     /**
      * Setter for <code>public.color.id</code>.
      */
-    public ColorRecord setId(@Nullable Long value) {
+    public ColorRecord setId(Long value) {
         set(0, value);
         return this;
     }
@@ -47,8 +54,7 @@ public class ColorRecord extends UpdatableRecordImpl<ColorRecord> {
      */
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id")
-    @Nullable
+    @Column(name = "id", nullable = false)
     public Long getId() {
         return (Long) get(0);
     }
@@ -78,10 +84,10 @@ public class ColorRecord extends UpdatableRecordImpl<ColorRecord> {
      * Create a detached, initialised ColorRecord
      */
     @ConstructorProperties({ "id" })
-    public ColorRecord(@Nullable Long id) {
+    public ColorRecord(Long id) {
         super(Color.COLOR);
 
         setId(id);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

@@ -1,154 +1,390 @@
-import scala.util.Failure
+import com.github.sbt.jacoco.report.JacocoThresholds
+
+import scala.collection.Seq
+import com.typesafe.sbt.web.pipeline.Pipeline
+import scala.sys.process.Process
 
 name := """Briventory"""
+description := "Inventory and orders of LEGO® and compatible parts, based on the BrickLink catalog."
 maintainer := "briventory@varani.ch"
-
-// Common Settings
-scalaVersion := "2.13.13"
-
 organization := "ch.varani"
 version := "0.1.0-SNAPSHOT"
+
+/* The database schema version this application works with (the database_revision of the configuration table). */
+lazy val databaseVersion = SettingKey[String]("databaseVersion", "The compatible database version.")
+  .withRank(KeyRanks.Invisible)
+databaseVersion := "0.2.0"
+
+/* Every measured line, instruction, branch, method and class is covered (AGENTS.md, section 8.1): the thresholds of
+   the application and of vORM are at 100 %, and a change that leaves code uncovered fails the build. */
+lazy val fullCoverage = JacocoReportSettings().withFormats(JacocoReportFormats.XML, JacocoReportFormats.HTML)
+  .withThresholds(JacocoThresholds(
+    instruction = 100.0,
+    method = 100.0,
+    branch = 100.0,
+    complexity = 100.0,
+    line = 100.0,
+    clazz = 100.0))
+
+val scala3Version = Dependencies.scalaVersion
+val targetPath = "./target/scala-" + scala3Version
+scalaVersion := scala3Version
+
+/* The application aggregates the projects of vORM, so that the tasks of the quality gate (dependencyUpdates,
+   checkstyle, compile, test, jacoco) run on them too; it depends on vorm-core only, and runs vorm-processor before
+   its compilation (generation pass of vORM, below). */
+lazy val root = project.in(file(".")).enablePlugins(PlayJava, SbtWeb, BuildInfoPlugin)
+  .dependsOn(vormCore)
+  .aggregate(vormCore, vormCodegen, vormProcessor)
+  .settings(
+    buildInfoKeys := Seq[BuildInfoKey](name, version, maintainer, databaseVersion),
+    buildInfoObject := "BriventoryBuildInfo",
+    buildInfoPackage := "utils"
+  )
+
+// #####################################################################################################################
+// vORM
+// #####################################################################################################################
+/* vORM (doc/vorm-design.md, package ch.varani.vorm) is the declarative ORM of Briventory, written to be used by other
+   applications: its projects know nothing of Briventory nor of Play, their only dependency is jOOQ. They are pure Java
+   projects, held to the rules of the application: Javadoc and Checkstyle, warnings as errors, JUnit 6 tests and 100 %
+   coverage, dependencies up to date. As long as vORM lives in this repository, it shares the version of Briventory. */
+lazy val vormSettings = Seq(
+  organization := "ch.varani",
+  version := (LocalRootProject / version).value,
+  scalaVersion := scala3Version,
+  crossPaths := false,
+  autoScalaLibrary := false,
+  publish / skip := true,
+  // No annotation processor runs on vORM itself.
+  javacOptions ++= Seq("-Xlint:all", "-proc:none", "-Werror"),
+  // javadoc rejects the options of javac (-Xlint): the Javadoc of vORM, packaged by stage, has its own checks.
+  Compile / doc / javacOptions := Seq("-quiet", "-Xdoclint:all", "-Werror"),
+  libraryDependencies ++= Seq(
+    "org.assertj" % "assertj-core" % Dependencies.assertjVersion % Test,
+    "com.github.sbt.junit" % "jupiter-interface" % Dependencies.junitInterfaceVersion % Test,
+    "org.junit.jupiter" % "junit-jupiter-api" % Dependencies.junitVersion % Test,
+    "org.junit.jupiter" % "junit-jupiter-engine" % Dependencies.junitVersion % Test,
+    "org.junit.jupiter" % "junit-jupiter-params" % Dependencies.junitVersion % Test
+  ),
+  Test / fork := true,
+  testOptions += Tests.Argument(jupiterTestFramework, "-q", "-v"),
+  dependencyUpdatesFailBuild := true,
+  dependencyUpdatesFilter -= moduleFilter(organization = "org.jacoco", name = "org.jacoco.agent"),
+  checkstyleConfigLocation :=
+    CheckstyleConfigLocation.File(((ThisBuild / baseDirectory).value / "checkstyle.xml").toString),
+  checkstyleSeverityLevel := CheckstyleSeverityLevel.Error,
+  jacocoReportSettings := fullCoverage
+)
+
+/* The tests of vORM that need a PostgreSQL create their own schemas in the database given by VORM_TEST_DB_*: the
+   database of the tests of the application (BRIVENTORY_DB_*, conf/application.conf, and the same defaults). */
+lazy val vormDatabaseTests = Seq(
+  libraryDependencies += "org.postgresql" % "postgresql" % Dependencies.postgresqlVersion % Test,
+  Test / javaOptions ++= Seq("-Dorg.jooq.no-logo=true", "-Dorg.jooq.no-tips=true"),
+  Test / envVars := {
+    def env(name: String, default: String) = sys.env.getOrElse(s"BRIVENTORY_DB_$name", default)
+    val database = s"${env("HOST", "localhost")}:${env("PORT", "5432")}/${env("NAME", "briventory-dev")}"
+    Map(
+      "VORM_TEST_DB_URL" -> s"jdbc:postgresql://$database",
+      "VORM_TEST_DB_USER" -> env("USER", "briventory"),
+      "VORM_TEST_DB_PASSWORD" -> env("PASSWORD", "briventory")
+    )
+  }
+)
+
+/* The annotations, types and runtime of vORM, used by the application. Its tests of the repositories run against
+   PostgreSQL. */
+lazy val vormCore = project.in(file("vorm/core")).settings(vormSettings, vormDatabaseTests).settings(
+  name := "vorm-core",
+  libraryDependencies += "org.jooq" % "jooq" % Dependencies.jooqVersion
+)
+
+/* The extended jOOQ generator (ch.varani.vorm.codegen.VormGenerator), used by the project jooqGenerator only: the
+   application never depends on it, so that jooq-codegen and jooq-meta never reach it. Its tests generate the code of
+   schemas they create in PostgreSQL. */
+lazy val vormCodegen = project.in(file("vorm/codegen")).dependsOn(vormCore).settings(vormSettings, vormDatabaseTests)
+  .settings(
+    name := "vorm-codegen",
+    libraryDependencies ++= Seq(
+      "org.jooq" % "jooq-codegen" % Dependencies.jooqVersion,
+      "org.jooq" % "jooq-meta" % Dependencies.jooqVersion
+    )
+  )
+
+/* The annotation processor of vORM (ch.varani.vorm.processor.VormProcessor), run by the generation pass of the
+   application (project/Vorm.scala): the application never depends on it. Its tests generate the jOOQ code of schemas
+   they create in PostgreSQL with vorm-codegen, compile models against it in memory, and run the generated code. */
+lazy val vormProcessor = project.in(file("vorm/processor")).dependsOn(vormCore, vormCodegen % Test)
+  .settings(vormSettings, vormDatabaseTests)
+  .settings(name := "vorm-processor")
+
+/* The generator of the jOOQ code of app/jooq/, from the schema of a database loaded with conf/database
+   (jooq-generator/briventory.xml): `sbt jooqGenerator/jooqGenerate`. A project of its own, which the application
+   neither aggregates nor depends on, so that jooq-codegen and jooq-meta (brought by vorm-codegen, whose generator it
+   runs) are never dependencies of the application. It runs in the root directory, where its configuration finds
+   app/. */
+lazy val jooqGenerate = taskKey[Unit]("Generates the jOOQ code of app/jooq/ from the database")
+lazy val jooqGenerator = project.in(file("jooq-generator")).dependsOn(vormCodegen).settings(
+  name := "briventory-jooq-generator",
+  scalaVersion := scala3Version,
+  crossPaths := false,
+  autoScalaLibrary := false,
+  publish / skip := true,
+  libraryDependencies ++= Seq(
+    "org.postgresql" % "postgresql" % Dependencies.postgresqlVersion
+  ),
+  dependencyUpdatesFailBuild := true,
+  Compile / run / fork := true,
+  Compile / run / baseDirectory := (root / baseDirectory).value,
+  // The log of jOOQ goes to stderr: printed as is, not as errors of sbt.
+  Compile / run / outputStrategy := Some(StdoutOutput),
+  jooqGenerate := (Compile / runMain)
+    .toTask(" org.jooq.codegen.GenerationTool jooq-generator/briventory.xml").value
+)
+
+/* The generation pass of vORM (project/Vorm.scala): the annotation processor checks the entities and generates their
+   metamodels and the bases of their repositories into the managed sources, compiled with the application. It runs
+   before the compilation, on the sources of the persistence layer only (they never reference the code that Twirl and
+   the routes generate in Scala): the Scala compiler of a mixed compilation reads the Java sources, and cannot read a
+   class that javac would generate in the same compilation. */
+lazy val vormSources = settingKey[Seq[File]]("The source directories read by the annotation processor of vORM")
+vormSources := Seq("models", "repositories", "orm", "database", "jooq").map(baseDirectory.value / "app" / _)
+Compile / sourceGenerators += Def.task {
+  Vorm.generate(vormSources.value.flatMap(directory => (directory ** "*.java").get()),
+                (Compile / dependencyClasspath).value.files,
+                (vormProcessor / Compile / fullClasspath).value.files,
+                (Compile / sourceManaged).value / "vorm",
+                streams.value)
+}.taskValue
+
+// To check the updatable plugin versions: `sbt reload plugins dependencyUpdates`.
+
+/* True when the build runs in the GitLab CI/CD pipeline. */
+val underPipeline = System.getenv("CI") != null
 
 // Disable the ScalaDoc generation
 Compile / doc / sources := Seq.empty
 Compile / packageDoc / publishArtifact := false
 
-// Treat warning as error
-scalacOptions ++= Seq("-unchecked", "-deprecation", "-feature", "-Xfatal-warnings")
-javacOptions ++= Seq("-Xlint:all", "-Xlint:-processing", "-Werror")
-javaOptions ++= Seq("--illegal-access=permit")
+// #####################################################################################################################
+// Dependencies
+// #####################################################################################################################
 
-// Include public assets during tests
-Test / unmanagedResourceDirectories += baseDirectory(_ / "target/web/public/test").value
-Test / fork := true
-
-// Make verbose tests
-testOptions += Tests.Argument(jupiterTestFramework, "-v")
-
-// Checkstyle Directives
-checkstyleConfigLocation := CheckstyleConfigLocation.File("varani_java_checks.xml")
-checkstyleSeverityLevel := Some(CheckstyleSeverityLevel.Error)
-
-lazy val root = project.in(file(".")).enablePlugins(PlayJava, SbtWeb, BuildInfoPlugin).settings(
-  buildInfoKeys := Seq[BuildInfoKey](name, version),
-  buildInfoObject := "BriventoryBuildInfo",
-  buildInfoPackage := "utils"
-)
-
-// To check the the updatable plugin version, do the following steps:
-// 1. sbt project plugins
-// 2. sbt dependencyUpdates
-// 3. sbt project root
-// Note: most of the plugins need Scala 2.12, it is not possible to switch to Scala 2.13, for now.
-lazy val plugins = project in file("./project")
-
-// JPA Dependencies
 libraryDependencies ++= Seq(
   javaJdbc,
-
   guice,
 
+  "jakarta.persistence" % "jakarta.persistence-api" % "3.2.0",
+  "jakarta.validation" % "jakarta.validation-api" % "3.1.1",
   "javax.validation" % "validation-api" % "2.0.1.Final",
-  "jakarta.persistence" % "jakarta.persistence-api" % "3.1.0",
-  "jakarta.validation" % "jakarta.validation-api" % "3.0.2",
-  "org.jooq" % "jooq" % "3.19.5",
-  "org.jooq" % "jooq-codegen" % "3.19.5",
-  "org.jooq" % "jooq-meta" % "3.19.5",
-  "org.jooq" % "jool" % "0.9.15",
+  "org.jooq" % "jooq" % Dependencies.jooqVersion,
+  "org.jooq" % "jool" % "0.9.16",
 
-  /*"javax.cache" % "cache-api" % "1.1.1",*/
-  "org.ehcache" % "ehcache" % "3.10.8",
-  "io.dropwizard.metrics" % "metrics-core" % "4.2.25"
+  "org.ehcache" % "ehcache" % "3.12.0",
+  "io.dropwizard.metrics" % "metrics-core" % "4.2.40"
+)
+
+// Override Jackson version over the entire Play project
+libraryDependencies ++= Seq(
+  "com.fasterxml.jackson.core" % "jackson-core" % Dependencies.jacksonVersion,
+  "com.fasterxml.jackson.core" % "jackson-annotations" % Dependencies.jacksonAnnotationsVersion,
+  "com.fasterxml.jackson.datatype" % "jackson-datatype-jdk8" % Dependencies.jacksonVersion,
+  "com.fasterxml.jackson.datatype" % "jackson-datatype-jsr310" % Dependencies.jacksonVersion,
+  "com.fasterxml.jackson.dataformat" % "jackson-dataformat-cbor" % Dependencies.jacksonVersion,
+  "com.fasterxml.jackson.module" % "jackson-module-parameter-names" % Dependencies.jacksonVersion,
+  "com.fasterxml.jackson.module" %% "jackson-module-scala" % Dependencies.jacksonVersion,
+  "com.fasterxml.jackson.core" % "jackson-databind" % Dependencies.jacksonVersion
 )
 
 // Libraries
 libraryDependencies ++= Seq(
-  "org.apache.commons" % "commons-text" % "1.11.0",
-  "commons-validator" % "commons-validator" % "1.8.0",
-  "org.postgresql" % "postgresql" % "42.7.2",
-  "org.hsqldb" % "hsqldb" % "2.7.2",
-  "com.fasterxml.jackson.core" % "jackson-databind" % "2.16.1",
-  "com.fasterxml.jackson.module" % "jackson-module-scala_2.13" % "2.16.1",
+  "org.apache.commons" % "commons-text" % "1.15.0",
+  "commons-validator" % "commons-validator" % "1.11.0",
+  "org.postgresql" % "postgresql" % Dependencies.postgresqlVersion,
   "org.semver" % "api" % "0.9.33",
   "me.gosimple" % "nbvcxz" % "1.5.1",
-  "at.favre.lib" % "bcrypt" % "0.10.2"
+  "at.favre.lib" % "bcrypt" % "0.10.2",
+  "io.jsonwebtoken" % "jjwt-api" % Dependencies.jjwtVersion,
+  "io.jsonwebtoken" % "jjwt-impl" % Dependencies.jjwtVersion,
+  "io.jsonwebtoken" % "jjwt-jackson" % Dependencies.jjwtVersion
 )
 
-// To remove when Play2.9 is released
+// Testing libraries
 libraryDependencies ++= Seq(
-  "io.jsonwebtoken" % "jjwt-api" % "0.12.5",
-  "io.jsonwebtoken" % "jjwt-impl" % "0.12.5",
-  "io.jsonwebtoken" % "jjwt-jackson" % "0.12.5"
-)
-
-// WebJars
-libraryDependencies ++= Seq(
-  "org.webjars" %% "webjars-play" % "3.0.1",
-  "org.webjars" % "jquery" % "3.7.1",
-  "org.webjars" % "jquery-ui" % "1.13.2",
-  "org.webjars" % "popper.js" % "2.11.7",
-  "org.webjars" % "bootstrap" % "5.3.3",
-  "org.webjars" % "font-awesome" % "6.5.1",
-  "org.webjars.bowergithub.dropbox" % "zxcvbn" % "4.4.2"
-)
-
-// Tests libraries
-resolvers += Resolver.jcenterRepo
-libraryDependencies ++= Seq(
-  "org.assertj" % "assertj-core" % "3.25.3" % Test,
-  "org.awaitility" % "awaitility" % "4.2.0" % Test,
-  "net.aichler" % "jupiter-interface" % "0.11.1" % Test,
-  "org.junit.jupiter" % "junit-jupiter-api" % "5.10.2" % Test,
-  "org.junit.jupiter" % "junit-jupiter-engine" % "5.10.2" % Test,
-  "org.junit.jupiter" % "junit-jupiter-params" % "5.10.2" % Test,
-  "org.junit.platform" % "junit-platform-runner" % "1.10.2" % Test
+  "org.assertj" % "assertj-core" % Dependencies.assertjVersion % Test,
+  "org.awaitility" % "awaitility" % "4.3.0" % Test,
+  "com.github.sbt.junit" % "jupiter-interface" % Dependencies.junitInterfaceVersion % Test,
+  "org.junit.jupiter" % "junit-jupiter-api" % Dependencies.junitVersion % Test,
+  "org.junit.jupiter" % "junit-jupiter-engine" % Dependencies.junitVersion % Test,
+  "org.junit.jupiter" % "junit-jupiter-params" % Dependencies.junitVersion % Test,
+  "org.mockito" % "mockito-core" % Dependencies.mockitoVersion % Test,
+  "org.mockito" % "mockito-junit-jupiter" % Dependencies.mockitoVersion % Test,
+  // Browser automation of the UI tests (test/ui): the Java binding drives its own browsers, no Node.js toolchain.
+  "com.microsoft.playwright" % "playwright" % Dependencies.playwrightVersion % Test
 )
 
 // Dependencies Check Directives
 dependencyUpdatesFailBuild := true
+/* The JaCoCo agent is brought by sbt-jacoco, and must match the JaCoCo that instruments the classes: it follows the
+   plugin, never a version of its own. */
 dependencyUpdatesFilter -= moduleFilter(organization = "org.jacoco", name = "org.jacoco.agent")
 
-// SonarQube parameters
-sonarProperties ++= Map(
-  "sonar.projectName" -> System.getenv("CI_PROJECT_NAME"),
-  "sonar.host.url" -> System.getenv("SONAR_HOST"),
-  "sonar.java.source" -> "17",
-  "sonar.java.binaries" -> "./target/scala-2.13/classes",
-  "sonar.java.test.binaries" -> "./target/scala-2.13/test-classes",
-  "sonar.login" -> System.getenv("SONAR_TOKEN"),
-  "sonar.gitlab.commit_sha" -> System.getenv("CI_COMMIT_SHA"),
-  "sonar.gitlab.ref_name" -> System.getenv("CI_COMMIT_REF_NAME"),
-  "sonar.gitlab.project_id" -> System.getenv("CI_PROJECT_ID"),
-  "sonar.gitlab.url" -> System.getenv("GL_SERVER"),
-  "sonar.gitlab.user_token" -> System.getenv("GL_TOKEN"),
-  "sonar.junit.reportsPath" -> "./target/test-reports",
-  "sonar.jacoco.reportPaths" -> "./target/scala-2.13/jacoco/data/jacoco.exec"
+addCommandAlias("pipeline",
+                ";clean;dependencyUpdates;jooqGenerator/dependencyUpdates;checkstyle;Test/checkstyle;compile;test;jacoco")
+
+// #####################################################################################################################
+// Compilation & Execution directives
+// #####################################################################################################################
+// Treat warning as error
+scalacOptions ++= Seq("-feature", "-Werror")
+javacOptions ++= Seq("-Xlint:all", "-Xlint:-processing", "-proc:full", "-Werror")
+javaOptions ++= Seq("-XX:+EnableDynamicAgentLoading", "--enable-native-access=ALL-UNNAMED")
+
+pipelineStages := Seq(digest, gzip)
+
+// #####################################################################################################################
+// Frontend assets (Yarn)
+// #####################################################################################################################
+/* The frontend assets are built by Yarn under assets/ (TypeScript, Sass and the files of the libraries, see
+   assets/rollup.config.mjs) into assets/build, served as assets at the root of /assets. In the CI/CD pipeline, the job
+   assets builds them and hands assets/build to the sbt jobs: sbt never runs Yarn there (its image has no Node.js).
+   Elsewhere, sbt builds them when assets/build is missing, and rebuilds them for production when it packages the
+   application; during development, `yarn --cwd assets watch` rebuilds them at each change. */
+lazy val assetsDir = settingKey[File]("The Yarn project of the frontend assets")
+assetsDir := baseDirectory.value / "assets"
+lazy val assetsBuildDir = settingKey[File]("The directory of the built frontend assets")
+assetsBuildDir := assetsDir.value / "build"
+Assets / unmanagedResourceDirectories += assetsBuildDir.value
+
+/**
+ * Runs Yarn in the directory of the frontend assets, installing its packages first when they are missing.
+ *
+ * @param directory the directory of the Yarn project.
+ * @param arguments the arguments of Yarn.
+ */
+def yarn(directory: File, arguments: String*): Unit = {
+  def run(args: Seq[String]): Unit = {
+    val exitCode = Process("yarn" +: args, directory).!
+    if (exitCode != 0) sys.error(s"yarn ${args.mkString(" ")} failed with the exit code $exitCode")
+  }
+  if (!(directory / "node_modules").exists()) run(Seq("install", "--immutable"))
+  run(arguments)
+}
+
+lazy val cleanAssets = taskKey[Unit]("Removes the built frontend assets")
+lazy val buildAssets = taskKey[Unit]("Builds the frontend assets (TypeScript, Sass, libraries)")
+lazy val buildAssetsIfMissing = taskKey[Unit]("Builds the frontend assets when they have never been built")
+lazy val lintAssets = taskKey[Unit]("Checks the TypeScript sources with ESLint")
+lazy val buildAssetsProduction = taskKey[Pipeline.Stage]("Rebuilds the frontend assets, minified, for production")
+
+cleanAssets := yarn(assetsDir.value, "run", "clean")
+buildAssets := yarn(assetsDir.value, "run", "build")
+buildAssetsIfMissing := { if (!assetsBuildDir.value.exists()) yarn(assetsDir.value, "run", "build") }
+lintAssets := yarn(assetsDir.value, "run", "lint")
+buildAssetsProduction := {
+  val directory = assetsDir.value
+  val buildDirectory = assetsBuildDir.value
+  mappings => {
+    yarn(directory, "run", "build:production")
+    // The names of the shared chunks change from a build to the next: the mappings of the previous build are dropped.
+    mappings.filterNot { case (file, _) => file.toPath.startsWith(buildDirectory.toPath) } ++
+      Path.allSubpaths(buildDirectory)
+  }
+}
+
+if (underPipeline) {
+  pipelineStages := Seq(digest, gzip)
+} else {
+  clean := (clean dependsOn cleanAssets).value
+  Assets / unmanagedResources := (Assets / unmanagedResources).dependsOn(buildAssetsIfMissing).value
+  pipelineStages := Seq(buildAssetsProduction, digest, gzip)
+}
+
+// #####################################################################################################################
+// Tests
+// #####################################################################################################################
+Test / fork := true
+/* The test classes run concurrently in the forked JVM, as their methods do (test/resources/junit-platform.properties);
+   the tests sharing a resource of the database declare it with @ResourceLock (jupiter.TestResources). */
+Test / testForkedParallel := true
+/* Mockito mocks final classes (the repositories) with its inline mock maker, an agent that Java 25 no longer lets it
+   attach to itself: it is given to the forked test JVM. */
+Test / javaOptions ++= (Test / dependencyClasspath).value.files
+  .find(_.getName.startsWith("mockito-core-"))
+  .map(agent => s"-javaagent:${agent.getAbsolutePath}")
+  .toSeq
+
+/* The script-src of the Content Security Policy (conf/application.conf) gains `http:` in development and tests only
+   (AGENTS.md, section 12.3); %CSP_NONCE_PATTERN% is the nonce pattern of Play, replaced by the nonce of each response. */
+val devScriptSrc = "%CSP_NONCE_PATTERN% 'strict-dynamic' https: http:"
+PlayKeys.devSettings += "play.filters.csp.directives.script-src" -> devScriptSrc
+Test / javaOptions += s"-Dplay.filters.csp.directives.script-src=$devScriptSrc"
+
+// Make verbose tests
+testOptions += Tests.Argument(jupiterTestFramework, "-q", "-v")
+
+/* Generated code is not measured: the jOOQ classes (app/jooq), the classes Play generates from conf/routes (the
+   router, the reverse routes and their JavaScript variants), which SonarQube does not analyse either, and the build
+   information generated by sbt-buildinfo. */
+jacocoExcludes := Seq("jooq.*",
+                      "utils.BriventoryBuildInfo*",
+                      "router.*",
+                      "controllers.routes*",
+                      "controllers.Reverse*",
+                      "controllers.*.routes*",
+                      "controllers.*.Reverse*",
+                      "controllers.javascript.*",
+                      "controllers.*.javascript.*")
+jacocoReportSettings := fullCoverage
+
+// #####################################################################################################################
+// Checkstyle
+// #####################################################################################################################
+
+checkstyleConfigLocation := CheckstyleConfigLocation.File(baseDirectory(_ / "checkstyle.xml").value.toString)
+checkstyleSeverityLevel := CheckstyleSeverityLevel.Error
+
+// #####################################################################################################################
+// SonarQube
+// #####################################################################################################################
+/* The properties read by sonar-scanner (job code_analysis). The server and its token are CI/CD variables
+   (SONAR_HOST_URL, SONAR_TOKEN), read by sonar-scanner itself: they are never written in this file.
+   The projects of vORM are analysed with the application: their sources, classes, test reports and coverage are added
+   to those of the application. */
+lazy val sonarProperties = settingKey[Map[String, String]]("The properties of sonar-project.properties")
+lazy val vormDirectories = Seq("vorm/core", "vorm/codegen", "vorm/processor")
+/**
+ * Lists a path of the application followed by the same path in each project of vORM, as Sonar reads a list.
+ *
+ * @param application the path of the application.
+ * @param vorm        the path, relative to a project of vORM.
+ */
+def withVorm(application: String, vorm: String): String = (application +: vormDirectories.map(_ + "/" + vorm))
+  .mkString(",")
+sonarProperties := Map(
+  "sonar.projectKey" -> Option(System.getenv("SONAR_PROJECT_KEY")).getOrElse("briventory"),
+  "sonar.projectName" -> "Briventory",
+  "sonar.projectVersion" -> version.value,
+  "sonar.sources" -> withVorm("app", "src/main"),
+  "sonar.tests" -> withVorm("test", "src/test"),
+  "sonar.java.source" -> "25",
+  "sonar.java.binaries" -> withVorm(targetPath + "/classes", "target/classes"),
+  "sonar.java.test.binaries" -> withVorm(targetPath + "/test-classes", "target/test-classes"),
+  "sonar.java.libraries" -> "./target/universal/stage/lib",
+  "sonar.java.test.libraries" -> "./target/universal/stage/lib",
+  "sonar.exclusions" -> "**/app/jooq/**",
+  "sonar.junit.reportPaths" -> withVorm("./target/test-reports", "target/test-reports"),
+  "sonar.coverage.jacoco.xmlReportPaths" -> withVorm(targetPath + "/jacoco/report/jacoco.xml",
+                                                     "target/jacoco/report/jacoco.xml"),
+  "sonar.qualitygate.wait" -> "true"
 )
 
-addCommandAlias("pipeline", ";clean;dependencyUpdates;checkstyle;compile;test;jacoco")
-
-val jooqDynamicCodegen = Def.taskDyn {
-  val jooqFiles = ((sourceManaged.value / "main/jooq") ** "*.java").get
-  if (jooqFiles.isEmpty)
-    Def.task {
-      val classpath = (Compile / managedClasspath).value.files
-      val options = Seq("briventory.xml")
-      val result = runner.value.run("org.jooq.codegen.GenerationTool", classpath, options, streams.value.log)
-      result match {
-        case Failure(e) => sys.error(e.getMessage)
-        case _ => None
-      }
-      ((sourceManaged.value / "main/jooq") ** "*.java").get
-    }
-  else
-    Def.task {
-      jooqFiles
-    }
+lazy val writeSonarProperties = taskKey[Unit]("Write the sonar-project.properties file")
+writeSonarProperties := {
+  val content = sonarProperties.value.map { case (k, v) => s"$k=$v" }.mkString("", "\n", "\n")
+  sbt.IO.write(baseDirectory.value / "sonar-project.properties", content)
 }
 
-lazy val jooqCodegen = taskKey[Seq[File]]("JOOQ Code Generation")
-jooqCodegen := {
-  jooqDynamicCodegen.value
-}
+compile := ((Compile / compile) dependsOn writeSonarProperties).value
 
-// Compile / sourceGenerators += jooqCodegen

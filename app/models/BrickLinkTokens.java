@@ -10,6 +10,7 @@ import orm.models.ValidatableModel;
 import play.data.validation.ValidationError;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.LinkedList;
 import java.util.List;
 
@@ -93,7 +94,7 @@ public final class BrickLinkTokens extends Model implements PersistableModel1<Br
    */
   public BrickLinkTokens(final Account account, final String consumerKey, final String consumerSecret,
                          final String tokenValue, final String tokenSecret) {
-    this(account.getId(), consumerKey, consumerSecret, tokenValue, tokenSecret, LocalDate.now());
+    this(account.getId(), consumerKey, consumerSecret, tokenValue, tokenSecret, LocalDate.now(ZoneId.systemDefault()));
   }
 
   // *******************************************************************************************************************
@@ -122,14 +123,18 @@ public final class BrickLinkTokens extends Model implements PersistableModel1<Br
   @Override
   public List<ValidationError> validate(final DSLContext dslContext) {
     List<ValidationError> errors = new LinkedList<>();
-    if (consumerKey == null || consumerKey.isBlank())
+    if (consumerKey == null || consumerKey.isBlank()) {
       errors.add(new ValidationError("consumerKey", "bricklinkTokens.error.consumerKey.empty"));
-    if (consumerSecret == null || consumerSecret.isBlank())
+    }
+    if (consumerSecret == null || consumerSecret.isBlank()) {
       errors.add(new ValidationError("consumerSecret", "bricklinkTokens.error.consumerSecret.empty"));
-    if (tokenValue == null || tokenValue.isBlank())
+    }
+    if (tokenValue == null || tokenValue.isBlank()) {
       errors.add(new ValidationError("tokenValue", "bricklinkTokens.error.tokenValue.empty"));
-    if (tokenSecret == null || tokenSecret.isBlank())
+    }
+    if (tokenSecret == null || tokenSecret.isBlank()) {
       errors.add(new ValidationError("tokenSecret", "bricklinkTokens.error.tokenSecret.empty"));
+    }
     return errors;
   }
 
@@ -160,7 +165,9 @@ public final class BrickLinkTokens extends Model implements PersistableModel1<Br
   }
 
   /** @return the consumer key. */
-  public String getConsumerKey() { return consumerKey; }
+  public String getConsumerKey() {
+    return consumerKey;
+  }
 
   /**
    * Sets the consumer key.
@@ -175,7 +182,9 @@ public final class BrickLinkTokens extends Model implements PersistableModel1<Br
   }
 
   /** @return the consumer secret. */
-  public String getConsumerSecret() { return consumerSecret; }
+  public String getConsumerSecret() {
+    return consumerSecret;
+  }
 
   /**
    * Sets the consumer secret.
@@ -190,7 +199,9 @@ public final class BrickLinkTokens extends Model implements PersistableModel1<Br
   }
 
   /** @return the access token value. */
-  public String getTokenValue() { return tokenValue; }
+  public String getTokenValue() {
+    return tokenValue;
+  }
 
   /**
    * Sets the access token value.
@@ -205,7 +216,9 @@ public final class BrickLinkTokens extends Model implements PersistableModel1<Br
   }
 
   /** @return the access token secret. */
-  public String getTokenSecret() { return tokenSecret; }
+  public String getTokenSecret() {
+    return tokenSecret;
+  }
 
   /**
    * Sets the access token secret.
@@ -220,7 +233,9 @@ public final class BrickLinkTokens extends Model implements PersistableModel1<Br
   }
 
   /** @return the validity of the tokens. */
-  public LocalDate getValidUntil() { return validUntil; }
+  public LocalDate getValidUntil() {
+    return validUntil;
+  }
 
   /**
    * Sets the date until witch the tokens are valid.

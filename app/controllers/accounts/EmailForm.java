@@ -62,14 +62,16 @@ public final class EmailForm implements ValidatableWithAccountsRepository<List<V
       l.add(new ValidationError(null, "account.settings.error.user.invalid"));
     } else {
       final Account account = optionalAccount.get();
-      if (accountsRepository.emailAlreadyExists(account, email))
+      if (accountsRepository.emailAlreadyExists(account, email)) {
         l.add(new ValidationError("email", "auth.signup.error.email.exist"));
+      }
       account.setEmail(email);
       l.addAll(accountsRepository.validate(account));
     }
 
-    if (email.isBlank())
+    if (email.isBlank()) {
       l.add(new ValidationError("email", "error.required"));
+    }
     return l;
   }
 
@@ -78,17 +80,23 @@ public final class EmailForm implements ValidatableWithAccountsRepository<List<V
   // *******************************************************************************************************************
 
   /** @return the identifier of the account. */
-  public long getIdAccount() { return idAccount; }
+  public long getIdAccount() {
+    return idAccount;
+  }
 
   /**
    * Sets the identifier of the account.
    *
    * @param idAccount the identifier of the account.
    */
-  public void setIdAccount(final long idAccount) { this.idAccount = idAccount; }
+  public void setIdAccount(final long idAccount) {
+    this.idAccount = idAccount;
+  }
 
   /** @return the e-mail address. */
-  public String getEmail() { return email; }
+  public String getEmail() {
+    return email;
+  }
 
   /**
    * Sets the e-mail address.

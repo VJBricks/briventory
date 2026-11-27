@@ -10,15 +10,17 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
-import jooq.tables.BricksetTokens;
-import org.jooq.Record1;
-import org.jooq.impl.UpdatableRecordImpl;
 
-import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
-import javax.annotation.processing.Generated;
 import java.beans.ConstructorProperties;
 import java.time.LocalDate;
+
+import javax.annotation.Nonnull;
+import javax.annotation.processing.Generated;
+
+import jooq.tables.BricksetTokens;
+
+import org.jooq.Record1;
+import org.jooq.impl.UpdatableRecordImpl;
 
 
 /**
@@ -38,7 +40,7 @@ import java.time.LocalDate;
 )
 public class BricksetTokensRecord extends UpdatableRecordImpl<BricksetTokensRecord> {
 
-    private static final long serialVersionUID = 893525594;
+    private static final long serialVersionUID = 1185583274;
 
     /**
      * Setter for <code>public.brickset_tokens.id_account</code>.
@@ -119,7 +121,7 @@ public class BricksetTokensRecord extends UpdatableRecordImpl<BricksetTokensReco
     /**
      * Setter for <code>public.brickset_tokens.valid_until</code>.
      */
-    public BricksetTokensRecord setValidUntil(@Nullable LocalDate value) {
+    public BricksetTokensRecord setValidUntil(LocalDate value) {
         set(4, value);
         return this;
     }
@@ -127,8 +129,7 @@ public class BricksetTokensRecord extends UpdatableRecordImpl<BricksetTokensReco
     /**
      * Getter for <code>public.brickset_tokens.valid_until</code>.
      */
-    @Column(name = "valid_until")
-    @Nullable
+    @Column(name = "valid_until", nullable = false)
     public LocalDate getValidUntil() {
         return (LocalDate) get(4);
     }
@@ -158,7 +159,7 @@ public class BricksetTokensRecord extends UpdatableRecordImpl<BricksetTokensReco
      * Create a detached, initialised BricksetTokensRecord
      */
     @ConstructorProperties({ "idAccount", "apiKey", "username", "password", "validUntil" })
-    public BricksetTokensRecord(@Nonnull Long idAccount, @Nonnull String apiKey, @Nonnull String username, @Nonnull String password, @Nullable LocalDate validUntil) {
+    public BricksetTokensRecord(@Nonnull Long idAccount, @Nonnull String apiKey, @Nonnull String username, @Nonnull String password, LocalDate validUntil) {
         super(BricksetTokens.BRICKSET_TOKENS);
 
         setIdAccount(idAccount);
@@ -166,6 +167,6 @@ public class BricksetTokensRecord extends UpdatableRecordImpl<BricksetTokensReco
         setUsername(username);
         setPassword(password);
         setValidUntil(validUntil);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

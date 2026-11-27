@@ -61,8 +61,9 @@ public final class PersistAction1<M extends Model,
   /** {@inheritDoc} */
   @Override
   void perform(final DSLContext dslContext) {
-    for (P persistableModel : persistableModels)
+    for (P persistableModel : persistableModels) {
       getRepository().persist(dslContext, persistableModel);
+    }
   }
 
 }

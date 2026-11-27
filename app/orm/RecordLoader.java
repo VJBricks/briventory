@@ -20,6 +20,14 @@ public final class RecordLoader<K, V> extends LazyLoader<K, V> {
   // *******************************************************************************************************************
   // Construction & Initialization
   // *******************************************************************************************************************
+  /**
+   * Creates a new {@link RecordLoader} for the provided key.
+   *
+   * @param persistenceContext the {@link PersistenceContext}.
+   * @param key the key passed to the fetcher.
+   * @param fetcher the function fetching the value of the key.
+   * @param actionsCreator the function producing the {@link Action} instances to execute when the value changed.
+   */
   RecordLoader(final PersistenceContext persistenceContext,
                final K key,
                final BiFunction<DSLContext, K, V> fetcher,

@@ -10,15 +10,17 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
-import jooq.tables.RebrickableTokens;
-import org.jooq.Record1;
-import org.jooq.impl.UpdatableRecordImpl;
 
-import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
-import javax.annotation.processing.Generated;
 import java.beans.ConstructorProperties;
 import java.time.LocalDate;
+
+import javax.annotation.Nonnull;
+import javax.annotation.processing.Generated;
+
+import jooq.tables.RebrickableTokens;
+
+import org.jooq.Record1;
+import org.jooq.impl.UpdatableRecordImpl;
 
 
 /**
@@ -38,7 +40,7 @@ import java.time.LocalDate;
 )
 public class RebrickableTokensRecord extends UpdatableRecordImpl<RebrickableTokensRecord> {
 
-    private static final long serialVersionUID = -1573666707;
+    private static final long serialVersionUID = -468746413;
 
     /**
      * Setter for <code>public.rebrickable_tokens.id_account</code>.
@@ -81,7 +83,7 @@ public class RebrickableTokensRecord extends UpdatableRecordImpl<RebrickableToke
     /**
      * Setter for <code>public.rebrickable_tokens.valid_until</code>.
      */
-    public RebrickableTokensRecord setValidUntil(@Nullable LocalDate value) {
+    public RebrickableTokensRecord setValidUntil(LocalDate value) {
         set(2, value);
         return this;
     }
@@ -89,8 +91,7 @@ public class RebrickableTokensRecord extends UpdatableRecordImpl<RebrickableToke
     /**
      * Getter for <code>public.rebrickable_tokens.valid_until</code>.
      */
-    @Column(name = "valid_until")
-    @Nullable
+    @Column(name = "valid_until", nullable = false)
     public LocalDate getValidUntil() {
         return (LocalDate) get(2);
     }
@@ -120,12 +121,12 @@ public class RebrickableTokensRecord extends UpdatableRecordImpl<RebrickableToke
      * Create a detached, initialised RebrickableTokensRecord
      */
     @ConstructorProperties({ "idAccount", "key", "validUntil" })
-    public RebrickableTokensRecord(@Nonnull Long idAccount, @Nonnull String key, @Nullable LocalDate validUntil) {
+    public RebrickableTokensRecord(@Nonnull Long idAccount, @Nonnull String key, LocalDate validUntil) {
         super(RebrickableTokens.REBRICKABLE_TOKENS);
 
         setIdAccount(idAccount);
         setKey(key);
         setValidUntil(validUntil);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

@@ -11,13 +11,22 @@ package orm;
 @SuppressWarnings("java:S1610")
 public abstract class ModelAction<M extends Model> extends Action {
 
-
+  /** The {@link Repository} handling the models concerned by this action. */
   private final Repository<M> repository;
 
-  public ModelAction(final Repository<M> repository) {
+  /**
+   * Creates a new {@link ModelAction}.
+   *
+   * @param repository the {@link Repository} handling the models concerned by this action, available to subclasses
+   * through {@link #getRepository()}.
+   */
+  protected ModelAction(final Repository<M> repository) {
     this.repository = repository;
   }
 
-  protected final Repository<M> getRepository() { return repository; }
+  /** @return the {@link Repository} handling the models concerned by this action. */
+  protected final Repository<M> getRepository() {
+    return repository;
+  }
 
 }

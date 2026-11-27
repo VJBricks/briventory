@@ -1,4 +1,55 @@
-@()(implicit messages: play.i18n.Messages) {
-  <h1>Credits</h1>
+@*
+ * The credits page: the open-source software shipped with Briventory and their licences (AGENTS.md, section 1.4).
+ * A library added to or removed from build.sbt, or a change of the runtime of docker/Dockerfile, changes this list.
+ *@
+@this(lite: templates.lite)
+@()(implicit request: Http.Request, messages: play.i18n.Messages)
+
+@credit(name: String, url: String, licence: String) = {
+  <a href="@url" rel="noopener noreferrer">@name</a>
+  <span class="text-muted">@licence</span>
 }
 
+@lite(messages("credits.title")) {
+  <div class="container-fluid">
+    <p>@messages("credits.description")</p>
+
+    <h2 class="h5 mt-4">@messages("credits.server")</h2>
+    <ul class="list-group">
+      <li class="list-group-item d-flex justify-content-between align-items-center">@credit("Play Framework", "https://www.playframework.com", "Apache License 2.0")</li>
+      <li class="list-group-item d-flex justify-content-between align-items-center">@credit("Scala", "https://www.scala-lang.org", "Apache License 2.0")</li>
+      <li class="list-group-item d-flex justify-content-between align-items-center">@credit("Apache Pekko", "https://pekko.apache.org", "Apache License 2.0")</li>
+      <li class="list-group-item d-flex justify-content-between align-items-center">@credit("Guice", "https://github.com/google/guice", "Apache License 2.0")</li>
+      <li class="list-group-item d-flex justify-content-between align-items-center">@credit("HikariCP", "https://github.com/brettwooldridge/HikariCP", "Apache License 2.0")</li>
+      <li class="list-group-item d-flex justify-content-between align-items-center">@credit("Logback", "https://logback.qos.ch", "EPL 2.0 / LGPL 2.1")</li>
+      <li class="list-group-item d-flex justify-content-between align-items-center">@credit("SLF4J", "https://www.slf4j.org", "MIT")</li>
+      <li class="list-group-item d-flex justify-content-between align-items-center">@credit("jOOQ", "https://www.jooq.org", "Apache License 2.0")</li>
+      <li class="list-group-item d-flex justify-content-between align-items-center">@credit("jOOλ", "https://github.com/jOOQ/jOOL", "Apache License 2.0")</li>
+      <li class="list-group-item d-flex justify-content-between align-items-center">@credit("PostgreSQL JDBC Driver", "https://jdbc.postgresql.org", "BSD 2-Clause")</li>
+      <li class="list-group-item d-flex justify-content-between align-items-center">@credit("Jakarta Persistence API", "https://github.com/jakartaee/persistence", "EPL 2.0 / EDL 1.0")</li>
+      <li class="list-group-item d-flex justify-content-between align-items-center">@credit("Jakarta Bean Validation API", "https://beanvalidation.org", "Apache License 2.0")</li>
+      <li class="list-group-item d-flex justify-content-between align-items-center">@credit("Ehcache", "https://www.ehcache.org", "Apache License 2.0")</li>
+      <li class="list-group-item d-flex justify-content-between align-items-center">@credit("Dropwizard Metrics", "https://metrics.dropwizard.io", "Apache License 2.0")</li>
+      <li class="list-group-item d-flex justify-content-between align-items-center">@credit("Jackson", "https://github.com/FasterXML/jackson", "Apache License 2.0")</li>
+      <li class="list-group-item d-flex justify-content-between align-items-center">@credit("Apache Commons Text", "https://commons.apache.org/proper/commons-text", "Apache License 2.0")</li>
+      <li class="list-group-item d-flex justify-content-between align-items-center">@credit("Apache Commons Validator", "https://commons.apache.org/proper/commons-validator", "Apache License 2.0")</li>
+      <li class="list-group-item d-flex justify-content-between align-items-center">@credit("Semantic Versioning (org.semver)", "https://github.com/jeluard/semantic-versioning", "Apache License 2.0")</li>
+      <li class="list-group-item d-flex justify-content-between align-items-center">@credit("nbvcxz", "https://github.com/GoSimpleLLC/nbvcxz", "MIT")</li>
+      <li class="list-group-item d-flex justify-content-between align-items-center">@credit("Bcrypt", "https://github.com/patrickfav/bcrypt", "Apache License 2.0")</li>
+      <li class="list-group-item d-flex justify-content-between align-items-center">@credit("JJWT", "https://github.com/jwtk/jjwt", "Apache License 2.0")</li>
+    </ul>
+
+    <h2 class="h5 mt-4">@messages("credits.interface")</h2>
+    <ul class="list-group">
+      <li class="list-group-item d-flex justify-content-between align-items-center">@credit("Bootstrap", "https://getbootstrap.com", "MIT")</li>
+      <li class="list-group-item d-flex justify-content-between align-items-center">@credit("Popper", "https://popper.js.org", "MIT")</li>
+      <li class="list-group-item d-flex justify-content-between align-items-center">@credit("Font Awesome Free", "https://fontawesome.com", "CC BY 4.0 / SIL OFL 1.1 / MIT")</li>
+      <li class="list-group-item d-flex justify-content-between align-items-center">@credit("zxcvbn", "https://github.com/dropbox/zxcvbn", "MIT")</li>
+    </ul>
+
+    <h2 class="h5 mt-4">@messages("credits.runtime")</h2>
+    <ul class="list-group">
+      <li class="list-group-item d-flex justify-content-between align-items-center">@credit("Eclipse Temurin", "https://adoptium.net", "GPL 2.0 with Classpath Exception")</li>
+    </ul>
+  </div>
+}

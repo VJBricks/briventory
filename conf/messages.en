@@ -1,13 +1,39 @@
+# ---------------------------------------------------
+# [Global]
+# ---------------------------------------------------
+briventory.title = Briventory
 lego.disclaimer = LEGO is a trademark of the LEGO Group, which does not sponsor, authorize or endorse this web site.
+global.backHome = Back to the home page
+global.close = Close
+global.loading = Loading…
+global.menu = Menu
+search.title = Search
+table.actions.title = Actions
 
+# ---------------------------------------------------
+# [Buttons]
+# ---------------------------------------------------
 button.search.caption = Search
-button.save.caption = Save
 button.update.caption = Update
 button.delete.caption = Delete
 button.cancel.caption = Cancel
 
-search.title = Search
+# ---------------------------------------------------
+# [Form Validation]
+# ---------------------------------------------------
+# Overrides of the messages of Play (messages.default), also called implicitly by the form helper.
+error.required = this field is required
+error.minLength = minimum length: {0} characters
+error.maxLength = maximum length: {0} characters
+error.email = this is not a valid e-mail address
 
+# ---------------------------------------------------
+# [Authentication]
+# ---------------------------------------------------
+auth.signIn = Sign In
+auth.signIn.title = Sign In
+auth.signIn.error.badCredentials = Bad credentials, check your entries
+auth.signIn.error.throttled = Too many failed sign-ins: wait a few minutes before trying again.
 auth.signup = Sign Up
 auth.signup.password.tips = The password should have a minimal length of {0} characters and having a strength of {1}.
 auth.signup.password.strength = The actual strength is:
@@ -15,40 +41,49 @@ auth.signup.error.email.exist = the e-mail address is already in use
 auth.signup.error.password.weak = the password does not respect the minimal strength of {0}
 auth.signup.error.passwordRepetition.mismatch = The repetition is not matching the password
 auth.signup.error.currentPassword.mismatch = the current password do not match
-
 auth.admin.signup.title = Administrator Sign Up
+users.email = E-mail address
+users.password = Password
+users.passwordRepetition = Password confirmation
 
-auth.signIn=Sign In
-auth.signIn.title=Sign In
-auth.signIn.error=An error occurs during the authentication process.
-auth.signIn.error.badCredentials=Bad credentials, check your entries
+# ---------------------------------------------------
+# [Public Pages]
+# ---------------------------------------------------
+credits.title = Credits
+credits.description = Briventory is built with the following open-source software, each under its own licence.
+credits.server = Server
+credits.interface = User interface
+credits.runtime = Runtime of the Docker image
 
-briventory.title = Briventory
+status.title = Status
+status.app.version = Version
+status.databaseVersion.description = Database initialized and corresponding to the App major version
+status.databaseVersion.tips = Check if the database is reachable and inspect the application log file to get the error.
+status.admin.description = At least one active administrator
+status.admin.tips = <a class="text-danger" href="{0}">Add a new administrator by following this link</a>
 
-# Implicitly called by the form helper
-error.required=this field is required
-# Implicitly called by the form helper
-error.minLength=minimum length: {0} characters
-# Implicitly called by the form helper
-error.maxLength=maximum length: {0} characters
-# Implicitly called by the form helper
-error.email=this is not a valid e-mail address
-
+# ---------------------------------------------------
+# [Errors and Maintenance]
+# ---------------------------------------------------
+badRequest.title = Bad request
+badRequest.string = The request cannot be processed.
 forbidden.title = Forbidden
 forbidden.string = You''re not allowed to access this resource.
-
+notfound.title = Not found
+notfound.string = The resource has not been founded.
 maintenance.title = Maintenance
 maintenance.string = This site is currently under maintenance
 maintenance.substring = Come back soon
 
-notfound.title = Not found
-notfound.string = The resource has not been founded.
-
-status.databaseVersion.description=Database initialized and corresponding to the App major version
-status.databaseVersion.tips=Check if the database is reachable and inspect the application log file to get the error.
-status.admin.description=At least one active administrator
-status.admin.tips=<a class="text-danger" href="{0}">Add a new administrator by following this link</a>
-status.app.version=Version
+# ---------------------------------------------------
+# [Account]
+# ---------------------------------------------------
+account.email = E-mail
+account.firstname = First name
+account.lastname = Last name
+account.password = Password
+account.signOut.title = Sign Out
+account.activity.title = Activity
 
 account.error.firstname.empty = The first name is empty
 account.error.lastname.empty = The last name is empty
@@ -56,28 +91,26 @@ account.error.password.empty = The password is empty
 account.error.email.empty = The e-mail address is empty
 account.error.email.invalid = Invalid e-mail address
 
-account.activity.title = Activity
-account.activity.explained = Shows you
-
+# ---------------------------------------------------
+# [Account Settings]
+# ---------------------------------------------------
 account.settings.title = Settings
 account.settings.explained = This page allows you to change the settings relative to yourself.
-
 account.settings.account.title = Credentials and personal information
 account.settings.account.explained = Change your credentials or personal information, using the forms below.
-
 account.settings.email.label = E-mail address
-
 account.settings.name.label = First and last name
 account.settings.name.firstname.label = First name
 account.settings.name.lastname.label = Last name
-account.settings.name.label = Name and first name
-
 account.settings.credentials.password.label = Password
 account.settings.credentials.password.current.label = Current password
 account.settings.credentials.password.new.label = New password
 account.settings.credentials.password.repeated.label = Repeated Password
 account.settings.error.user.invalid = Invalid user
 
+# ---------------------------------------------------
+# [Synchronisation Tokens]
+# ---------------------------------------------------
 account.settings.sync.title = Synchronization with third party apps
 
 account.settings.sync.bricklink.title = BrickLink Synchronization
@@ -87,6 +120,10 @@ account.settings.sync.bricklink.consumerSecret.label = Consumer secret
 account.settings.sync.bricklink.tokenValue.label = Token value
 account.settings.sync.bricklink.tokenSecret.label = Token secret
 account.settings.sync.bricklink.delete.explain = <p>Do you really want to delete the BrickLink tokens ?</p>
+bricklinkTokens.error.consumerKey.empty = The consumer key is empty
+bricklinkTokens.error.consumerSecret.empty = The consumer secret is empty
+bricklinkTokens.error.tokenValue.empty = The token value is empty
+bricklinkTokens.error.tokenSecret.empty = The token secret is empty
 
 account.settings.sync.brickset.title = BrickSet Synchronization
 account.settings.sync.brickset.explained = <p>Set or update Web Services Key of BrickSet. You can request a key on <a href="https://brickset.com/tools/webservices/requestkey">Key request form</a> page.</p><p>To get more information about the BrickSet API, go to the <a href="https://brickset.com/article/52666/brickset-web-services">BrickSet Web Services</a> page.</p>
@@ -94,23 +131,26 @@ account.settings.sync.brickset.apiKey.label = API Key
 account.settings.sync.brickset.username.label = Username
 account.settings.sync.brickset.password.label = Password
 account.settings.sync.brickset.delete.explain = <p>Do you really want to delete the BrickSet tokens ?</p>
+bricksetTokens.error.apiKey.empty = The API key is empty
+bricksetTokens.error.username.empty = The username is empty
+bricksetTokens.error.password.empty = The password is empty
 
 account.settings.sync.rebrickable.title = Rebrickable Synchronization
 account.settings.sync.rebrickable.explained = <p>Set or update Web Services Key of Rebrickable. You can get a key on the <em>Settings</em> page of your account.</p><p>To get more information about the Rebrickable API, go to the <a href="https://rebrickable.com/api/">Rebrickable API</a> page.</p>
 account.settings.sync.rebrickable.apiKey.label = API Key
 account.settings.sync.rebrickable.delete.explain = <p>Do you really want to delete the Rebrickable tokens ?</p>
+rebrickableTokens.error.key.empty = The API key is empty
 
-account.signOut.title = Sign Out
-
+# ---------------------------------------------------
+# [Administration]
+# ---------------------------------------------------
 admin.title = Administration
 admin.members.title = Manage Members
 admin.settings.title = Application Settings
 
-users.name=Name
-users.email=E-mail address
-users.password=Password
-users.passwordRepetition=Password confirmation
-
+# ---------------------------------------------------
+# [Navigation]
+# ---------------------------------------------------
 inventory.title = Inventory
 inventory.items.title = Items
 inventory.partOut.title = Part Out
@@ -118,14 +158,43 @@ inventory.settings.title = Inventory Settings
 inventory.sync.title = Sync
 inventory.tools.title = Tools
 inventory.tools.consolidation.title = Consolidation
-
 mocs.title = MOCs
 mocs.models.title = Models
 mocs.wantedList.title = Wanted Lists
-
 orders.title = Orders
 orders.received.title = Received
 orders.placed.title = Placed
 orders.settings.title = Orders Settings
-
 accounting.title = Accounting
+minifigures.title = Minifigures
+
+# ---------------------------------------------------
+# [Storage]
+# ---------------------------------------------------
+storage.title = Storage
+storage.explain = The lockers and the containers where the parts are stored.
+storage.filter.title = Filters
+storage.filter.shared.label = Shared containers
+storage.filter.private.label = Private containers
+storage.filter.type.label = Container type
+storage.filter.size.label = Locker size
+storage.newContainer.label = New container
+storage.container.name.title = Name
+storage.container.type.title = Type
+storage.delete.unusedTypes.label = Delete the unused types
+storage.delete.unusedSizes.label = Delete the unused sizes
+storage.unusedTypes.explain = No container uses these container types:
+storage.unusedSizes.explain = No locker uses these locker sizes:
+
+container.error.containerType.missing = The container type is missing
+containerType.error.name.blank = The name is empty
+containerType.error.minLockers.invalid = The minimal number of lockers is invalid
+containerType.error.maxLockers.invalid = The maximal number of lockers is invalid
+containerType.error.numberFormatting.blank = The number formatting is empty
+containerType.error.numberFormatting.invalid = The number formatting is invalid
+
+# ---------------------------------------------------
+# [Settings]
+# ---------------------------------------------------
+colorsSource.error.name.empty = The name is empty
+colorsSource.error.url.empty = The URL is empty

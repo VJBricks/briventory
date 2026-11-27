@@ -1,105 +1,106 @@
-@import org.webjars.play.WebJarsUtil
+@*
+ * The layout of the pages of a signed-in account (DESIGN.md, sections 2 and 3): a glass top bar (brand, menu toggle,
+ * search, account), the navigation in a sidebar (a column from the large breakpoint on, an offcanvas panel below), and
+ * the page beside it.
+ *@
 @this(main: templates.main)
+@(title: String, account: Account, stylesheets: List[Call] = Nil, javascripts: List[Call] = Nil)(content: Html)(implicit request: Http.Request, messages: play.i18n.Messages)
 
-@(title: String, account: Account, stylesheets: List[Call] = Nil, javascripts: List[Call] = Nil, jsRoutes: List[Call] = Nil, webJarsJsAssets: List[WebJarsUtil#WebJarAsset] = Nil)(content: Html)(implicit messages: play.i18n.Messages)
-
-@main(title = title, stylesheets, javascripts, jsRoutes, webJarsJsAssets) {
-
-  <nav class="navbar navbar-expand-lg navbar-light bg-light">
-    <div class="container-fluid">
-      <a class="navbar-brand" href="@routes.GlobalController.index()">
-        <img src="@routes.Assets.versioned("images/briventory.png")" alt="Briventory Logo" width="30" height="24" class="d-inline-block align-text-top">
-        Briventory
-      </a>
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
-        <span class="navbar-toggler-icon"></span>
-      </button>
-      <div class="collapse navbar-collapse" id="navbarSupportedContent">
-        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
-
-          <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle" href="#" id="navbarDropdownUser" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-              <i aria-hidden="true" class="fas fa-user-circle"></i>
-              <strong>@account.getFirstname&nbsp;@account.getLastname</strong>
-            </a>
-            <ul class="dropdown-menu text-small shadow" aria-labelledby="navbarDropdownUser">
-              <li><a class="dropdown-item" href="@controllers.accounts.routes.AccountsController.activity()">@messages("account.activity.title")</a></li>
-              <li><a class="dropdown-item" href="@controllers.accounts.routes.AccountsController.settings()">@messages("account.settings.title")</a></li>
-
-              <li><hr class="dropdown-divider"></li>
-              <li><a class="dropdown-item" href="@controllers.storage.routes.StorageController.storage()">@messages("storage.title")</a></li>
-              @if(account.isAdministrator) {
-                <li><hr class="dropdown-divider"></li>
-                <li><h6 class="dropdown-header">@messages("admin.title")</h6></li>
-                <li><a class="dropdown-item" href="#">@messages("admin.members.title")</a></li>
-                <li><a class="dropdown-item" href="#">@messages("admin.settings.title")</a></li>
-              }
-
-              <li><hr class="dropdown-divider"></li>
-              <li><a class="dropdown-item" href="@controllers.auth.routes.SecuredAuth.signOut()">@messages("account.signOut.title")</a></li>
-            </ul>
-          </li>
-
-          <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-              <i aria-hidden="true" class="fas fa-boxes"></i>
-              @messages("inventory.title")
-            </a>
-            <ul class="dropdown-menu" aria-labelledby="navbarDropdown">
-              <li><a class="dropdown-item" href="#">@messages("inventory.items.title")</a></li>
-              <li><a class="dropdown-item" href="#">@messages("inventory.partOut.title")</a></li>
-              <li><a class="dropdown-item" href="#">@messages("inventory.settings.title")</a></li>
-              <li><hr class="dropdown-divider"></li>
-              <li><h6 class="dropdown-header">@messages("inventory.sync.title")</h6></li>
-              <li><a class="dropdown-item" href="#">BrickLink</a></li>
-              <li><a class="dropdown-item" href="#">Rebrickable</a></li>
-              <li><a class="dropdown-item" href="#">Brickset</a></li>
-              <li><hr class="dropdown-divider"></li>
-              <li><h6 class="dropdown-header">@messages("inventory.tools.title")</h6></li>
-              <li><a class="dropdown-item" href="#">@messages("inventory.tools.consolidation.title")</a></li>
-            </ul>
-          </li>
-
-          <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-              <i aria-hidden="true" class="fas fa-tools"></i>
-            @messages("mocs.title")
-            </a>
-            <ul class="dropdown-menu" aria-labelledby="navbarDropdown">
-              <li><a class="dropdown-item" href="#">@messages("mocs.models.title")</a></li>
-              <li><a class="dropdown-item" href="#">@messages("mocs.wantedList.title")</a></li>
-            </ul>
-          </li>
-
-          <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-              <i aria-hidden="true" class="fas fa-shopping-cart"></i>
-              @messages("orders.title")
-            </a>
-            <ul class="dropdown-menu" aria-labelledby="navbarDropdown">
-              <li><a class="dropdown-item" href="#">@messages("orders.received.title")</a></li>
-              <li><a class="dropdown-item" href="#">@messages("orders.placed.title")</a></li>
-              <li><hr class="dropdown-divider"></li>
-              <li><a class="dropdown-item" href="#">@messages("orders.settings.title")</a></li>
-            </ul>
-          </li>
-
-          <li class="nav-item">
-            <a class="nav-link" aria-current="page" href="#">
-              <i aria-hidden="true" class="fas fa-coins"></i>
-              @messages("accounting.title")
-            </a>
-          </li>
-
-        </ul>
-        <form class="d-flex input-group-sm">
-            <input class="form-control" type="search"  placeholder="@messages("search.title")" aria-label="@messages("search.title")" aria-describedby="button-search">
-            <button class="btn btn-outline-secondary" type="button" id="button-search">@messages("button.search.caption")</button>
-        </form>
-      </div>
-    </div>
-  </nav>
-
-  @content
+@navLink(href: String, icon: String, label: String) = {
+  <a class="nav-link" href="@href"><i aria-hidden="true" class="fa-solid @icon fa-fw me-2"></i>@label</a>
 }
 
+@main(title, stylesheets, javascripts) {
+  <header class="app-topbar glass navbar px-3">
+    <div class="d-flex align-items-center gap-2">
+      <button class="btn btn-link text-body d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#app-sidebar"
+              aria-controls="app-sidebar" aria-label="@messages("global.menu")">
+        <i aria-hidden="true" class="fa-solid fa-bars"></i>
+      </button>
+      <a class="navbar-brand app-brand d-flex align-items-center gap-2" href="@routes.GlobalController.index()">
+        <img src="@routes.Assets.versioned("images/briventory.png")" alt="">
+        @utils.BriventoryBuildInfo.name
+      </a>
+    </div>
+    <form class="d-none d-md-flex input-group input-group-sm w-auto" role="search">
+      <input class="form-control" type="search" placeholder="@messages("search.title")" aria-label="@messages("search.title")">
+      <button class="btn btn-outline-secondary" type="button">@messages("button.search.caption")</button>
+    </form>
+    <span class="d-none d-sm-inline fw-semibold">
+      <i aria-hidden="true" class="fa-solid fa-circle-user me-1"></i>@account.getFirstname @account.getLastname
+    </span>
+  </header>
+
+  <div class="d-flex flex-grow-1">
+    <nav id="app-sidebar" class="app-sidebar offcanvas-lg offcanvas-start" tabindex="-1" aria-labelledby="app-sidebar-title">
+      <div class="offcanvas-header">
+        <h2 class="offcanvas-title h5" id="app-sidebar-title">@utils.BriventoryBuildInfo.name</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#app-sidebar" aria-label="@messages("global.close")"></button>
+      </div>
+      <div class="offcanvas-body d-block p-2">
+        <ul class="nav flex-column">
+          <li class="nav-item">@navLink(routes.GlobalController.index().url, "fa-house", messages("briventory.title"))</li>
+        </ul>
+
+        <p class="sidebar-heading">@messages("inventory.title")</p>
+        <ul class="nav flex-column">
+          <li class="nav-item">@navLink("#", "fa-boxes-stacked", messages("inventory.items.title"))</li>
+          <li class="nav-item">@navLink("#", "fa-scissors", messages("inventory.partOut.title"))</li>
+          <li class="nav-item">@navLink(controllers.storage.routes.StorageController.storage().url, "fa-warehouse", messages("storage.title"))</li>
+          <li class="nav-item">@navLink("#", "fa-sliders", messages("inventory.settings.title"))</li>
+        </ul>
+        <p class="sidebar-heading">@messages("inventory.sync.title")</p>
+        <ul class="nav flex-column">
+          <li class="nav-item">@navLink("#", "fa-arrows-rotate", "BrickLink")</li>
+          <li class="nav-item">@navLink("#", "fa-arrows-rotate", "Rebrickable")</li>
+          <li class="nav-item">@navLink("#", "fa-arrows-rotate", "Brickset")</li>
+        </ul>
+        <p class="sidebar-heading">@messages("inventory.tools.title")</p>
+        <ul class="nav flex-column">
+          <li class="nav-item">@navLink("#", "fa-object-group", messages("inventory.tools.consolidation.title"))</li>
+        </ul>
+
+        <p class="sidebar-heading">@messages("mocs.title")</p>
+        <ul class="nav flex-column">
+          <li class="nav-item">@navLink("#", "fa-shapes", messages("mocs.models.title"))</li>
+          <li class="nav-item">@navLink("#", "fa-list-check", messages("mocs.wantedList.title"))</li>
+        </ul>
+
+        <p class="sidebar-heading">@messages("orders.title")</p>
+        <ul class="nav flex-column">
+          <li class="nav-item">@navLink("#", "fa-inbox", messages("orders.received.title"))</li>
+          <li class="nav-item">@navLink("#", "fa-cart-shopping", messages("orders.placed.title"))</li>
+          <li class="nav-item">@navLink("#", "fa-sliders", messages("orders.settings.title"))</li>
+          <li class="nav-item">@navLink("#", "fa-coins", messages("accounting.title"))</li>
+        </ul>
+
+        @if(account.isAdministrator) {
+          <p class="sidebar-heading">@messages("admin.title")</p>
+          <ul class="nav flex-column">
+            <li class="nav-item">@navLink("#", "fa-users", messages("admin.members.title"))</li>
+            <li class="nav-item">@navLink("#", "fa-gear", messages("admin.settings.title"))</li>
+          </ul>
+        }
+
+        <p class="sidebar-heading">@account.getFirstname @account.getLastname</p>
+        <ul class="nav flex-column">
+          <li class="nav-item">@navLink(controllers.accounts.routes.AccountsController.activity().url, "fa-clock-rotate-left", messages("account.activity.title"))</li>
+          <li class="nav-item">@navLink(controllers.accounts.routes.AccountsController.settings().url, "fa-user-gear", messages("account.settings.title"))</li>
+          <li class="nav-item">
+            @* A POST with its CSRF token: a sign-out by GET could be triggered by any other site. *@
+            <form method="post" action="@controllers.auth.routes.SecuredAuth.signOut()">
+              @helper.CSRF.formField
+              <button type="submit" class="nav-link btn btn-link app-nav-button"><i aria-hidden="true" class="fa-solid fa-right-from-bracket fa-fw me-2"></i>@messages("account.signOut.title")</button>
+            </form>
+          </li>
+        </ul>
+      </div>
+    </nav>
+
+    <main class="app-content flex-grow-1">
+      <div class="container-fluid page-width">
+        @content
+      </div>
+    </main>
+  </div>
+}

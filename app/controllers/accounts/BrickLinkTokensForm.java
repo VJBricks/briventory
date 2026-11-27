@@ -83,49 +83,69 @@ public final class BrickLinkTokensForm implements Validatable<List<ValidationErr
   // *******************************************************************************************************************
 
   /** @return {@code true} if it the model does not exist, otherwise {@code false}. */
-  public boolean isNew() { return isNew; }
+  public boolean isNew() {
+    return isNew;
+  }
 
   /** Sets this form as a filled form. */
-  public void setAsFilled() { isNew = false; }
+  public void setAsFilled() {
+    isNew = false;
+  }
 
   /** @return the consumer key. */
-  public String getConsumerKey() { return consumerKey; }
+  public String getConsumerKey() {
+    return consumerKey;
+  }
 
   /**
    * Sets the consumer key.
    *
    * @param consumerKey the consumer key.
    */
-  public void setConsumerKey(final String consumerKey) { this.consumerKey = consumerKey; }
+  public void setConsumerKey(final String consumerKey) {
+    this.consumerKey = consumerKey;
+  }
 
   /** @return the consumer secret. */
-  public String getConsumerSecret() { return consumerSecret; }
+  public String getConsumerSecret() {
+    return consumerSecret;
+  }
 
   /**
    * Sets the consumer secret.
    *
    * @param consumerSecret the consumer secret.
    */
-  public void setConsumerSecret(final String consumerSecret) { this.consumerSecret = consumerSecret; }
+  public void setConsumerSecret(final String consumerSecret) {
+    this.consumerSecret = consumerSecret;
+  }
 
   /** @return the token value. */
-  public String getTokenValue() { return tokenValue; }
+  public String getTokenValue() {
+    return tokenValue;
+  }
 
   /**
    * Sets the token value.
    *
    * @param tokenValue the token value.
    */
-  public void setTokenValue(final String tokenValue) { this.tokenValue = tokenValue; }
+  public void setTokenValue(final String tokenValue) {
+    this.tokenValue = tokenValue;
+  }
 
   /** @return the token secret. */
-  public String getTokenSecret() { return tokenSecret; }
+  public String getTokenSecret() {
+    return tokenSecret;
+  }
 
   /**
    * Sets the token secret.
    *
    * @param tokenSecret the token secret.
    */
-  public void setTokenSecret(final String tokenSecret) { this.tokenSecret = tokenSecret; }
+  public void setTokenSecret(final String tokenSecret) {
+    this.tokenSecret = tokenSecret;
+  }
 
 }

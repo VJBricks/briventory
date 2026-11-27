@@ -1,0 +1,55 @@
+# Briventory with its services, for a single host.
+#
+#   cd docker && cp briventory.env.example .env && docker compose up -d
+#
+# Each service the application needs comes bundled, in a profile of its own, and can be bypassed by an external one:
+#   - local-postgres  a PostgreSQL loaded with the schema of conf/database. To use an external database, remove the
+#                     profile from COMPOSE_PROFILES and give its address in BRIVENTORY_DB_* (.env).
+# The bundled identity provider (OpenID Connect) will follow the same pattern, in a profile local-oidc (see
+# doc/agents-readiness.md).
+name: briventory
+
+services:
+  briventory:
+    image: ${BRIVENTORY_IMAGE:-ghcr.io/vjbricks/briventory:latest}
+    restart: unless-stopped
+    ports:
+      - "${BRIVENTORY_PORT:-9000}:9000"
+    environment:
+      BRIVENTORY_SECRET_KEY: ${BRIVENTORY_SECRET_KEY:?a secret key of at least 32 characters}
+      BRIVENTORY_HOST: ${BRIVENTORY_HOST:-}
+      BRIVENTORY_DB_HOST: ${BRIVENTORY_DB_HOST:-postgres}
+      BRIVENTORY_DB_PORT: ${BRIVENTORY_DB_PORT:-5432}
+      BRIVENTORY_DB_NAME: ${BRIVENTORY_DB_NAME:-briventory}
+      BRIVENTORY_DB_USER: ${BRIVENTORY_DB_USER:-briventory}
+      BRIVENTORY_DB_PASSWORD: ${BRIVENTORY_DB_PASSWORD:?the password of the database}
+    depends_on:
+      postgres:
+        condition: service_healthy
+        # Absent when the profile local-postgres is not enabled (external database).
+        required: false
+
+  postgres:
+    image: docker.io/library/postgres:19
+    profiles: [local-postgres]
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${BRIVENTORY_DB_NAME:-briventory}
+      POSTGRES_USER: ${BRIVENTORY_DB_USER:-briventory}
+      POSTGRES_PASSWORD: ${BRIVENTORY_DB_PASSWORD:?the password of the database}
+    volumes:
+      # The cluster lives in /var/lib/postgresql/<major>/docker (since PostgreSQL 18): a new major version starts an
+      # empty cluster next to the old one, whose data is carried over by pg_upgrade or a dump and restore.
+      - postgres-data:/var/lib/postgresql
+      # The schema files, of which initdb/schema.sh loads the latest full one on the first start only, when the data
+      # volume is empty; the patch files upgrade an existing database by hand.
+      - ../conf/database:/briventory/database:ro
+      - ./initdb/schema.sh:/docker-entrypoint-initdb.d/10-schema.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  postgres-data:

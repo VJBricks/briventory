@@ -5,9 +5,16 @@ import play.mvc.Controller;
 import play.mvc.Http;
 import play.mvc.Result;
 import play.mvc.Results;
+import services.security.SecurityEventCode;
+import services.security.SecurityLogLevel;
+import services.security.SecurityLogger;
 
 import javax.inject.Inject;
 
+/**
+ * The {@code ErrorsController} renders the error pages (bad request, forbidden, not found) with the HTTP status that
+ * matches each of them.
+ */
 public final class ErrorsController extends Controller {
 
   // *******************************************************************************************************************
@@ -16,6 +23,8 @@ public final class ErrorsController extends Controller {
 
   /** The injected {@link MessagesApi} instance. */
   private final MessagesApi messagesApi;
+  /** The injected {@link SecurityLogger}, writing the forbidden accesses in the security log. */
+  private final SecurityLogger securityLogger;
 
   // *******************************************************************************************************************
   // Injected Templates
@@ -33,18 +42,20 @@ public final class ErrorsController extends Controller {
   // *******************************************************************************************************************
 
   /**
-   * Creates a new instance of {@link GlobalController} by injecting the necessary parameters.
+   * Creates a new instance of {@link ErrorsController} by injecting the necessary parameters.
    *
    * @param messagesApi the {@link MessagesApi} instance.
    * @param badRequestTemplate the {@link views.html.errors.badRequest} template.
    * @param forbiddenTemplate the {@link views.html.errors.forbidden} template.
    * @param notFoundTemplate the {@link views.html.errors.notFound} template.
+   * @param securityLogger the {@link SecurityLogger} instance.
    */
   @Inject
   public ErrorsController(final MessagesApi messagesApi, final views.html.errors.badRequest badRequestTemplate,
                           final views.html.errors.forbidden forbiddenTemplate,
-                          final views.html.errors.notFound notFoundTemplate) {
+                          final views.html.errors.notFound notFoundTemplate, final SecurityLogger securityLogger) {
     this.messagesApi = messagesApi;
+    this.securityLogger = securityLogger;
     this.badRequestTemplate = badRequestTemplate;
     this.forbiddenTemplate = forbiddenTemplate;
     this.notFoundTemplate = notFoundTemplate;
@@ -66,13 +77,14 @@ public final class ErrorsController extends Controller {
   }
 
   /**
-   * Display the <em>forbidden</em> page.
+   * Display the <em>forbidden</em> page, and writes the refused access in the security log.
    *
    * @param request the {@link Http.Request}.
    *
    * @return the {@link views.html.errors.forbidden} page.
    */
   public Result forbidden(final Http.Request request) {
+    securityLogger.event().code(SecurityEventCode.AUTHZ_FORBIDDEN).level(SecurityLogLevel.WARN).request(request).emit();
     return Results.status(Http.Status.FORBIDDEN, forbiddenTemplate.render(request, messagesApi.preferred(request)));
   }
 

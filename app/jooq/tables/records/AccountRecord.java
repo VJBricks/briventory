@@ -4,17 +4,26 @@
 package jooq.tables.records;
 
 
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
-import jooq.tables.Account;
-import org.jooq.Record1;
-import org.jooq.impl.UpdatableRecordImpl;
+
+import java.beans.ConstructorProperties;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import javax.annotation.processing.Generated;
-import java.beans.ConstructorProperties;
+
+import jooq.tables.Account;
+
+import org.jooq.Record1;
+import org.jooq.impl.UpdatableRecordImpl;
 
 
 /**
@@ -37,12 +46,12 @@ import java.beans.ConstructorProperties;
 )
 public class AccountRecord extends UpdatableRecordImpl<AccountRecord> {
 
-    private static final long serialVersionUID = -2090846151;
+    private static final long serialVersionUID = -669968383;
 
     /**
      * Setter for <code>public.account.id</code>.
      */
-    public AccountRecord setId(@Nullable Long value) {
+    public AccountRecord setId(Long value) {
         set(0, value);
         return this;
     }
@@ -52,8 +61,7 @@ public class AccountRecord extends UpdatableRecordImpl<AccountRecord> {
      */
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id")
-    @Nullable
+    @Column(name = "id", nullable = false)
     public Long getId() {
         return (Long) get(0);
     }
@@ -176,7 +184,7 @@ public class AccountRecord extends UpdatableRecordImpl<AccountRecord> {
      * Create a detached, initialised AccountRecord
      */
     @ConstructorProperties({ "id", "idColorSource", "firstname", "lastname", "email", "password" })
-    public AccountRecord(@Nullable Long id, @Nullable Long idColorSource, @Nonnull String firstname, @Nonnull String lastname, @Nonnull String email, @Nonnull String password) {
+    public AccountRecord(Long id, @Nullable Long idColorSource, @Nonnull String firstname, @Nonnull String lastname, @Nonnull String email, @Nonnull String password) {
         super(Account.ACCOUNT);
 
         setId(id);
@@ -185,6 +193,6 @@ public class AccountRecord extends UpdatableRecordImpl<AccountRecord> {
         setLastname(lastname);
         setEmail(email);
         setPassword(password);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

@@ -52,7 +52,8 @@ public final class DeleteAction<M extends Model,
    */
   @Override
   public void perform(final DSLContext dslContext) {
-    getRepository().deleteAllInTransaction(deletableModels);
+    // In the transaction of the caller: a transaction of its own would wait for the rows that one holds.
+    deletableModels.forEach(deletableModel -> getRepository().delete(dslContext, deletableModel));
   }
 
 }

@@ -4,12 +4,13 @@ import com.google.inject.Injector;
 
 import javax.inject.Inject;
 import javax.inject.Singleton;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 
 /**
- * {@code RepositoryHandler} acts as a dictionary of {@link Repository} instances. {@code RepositoryHandler} is also the
- * main entry point to build any {@link Repository} instances.
+ * {@code RepositoryHandler} acts as a dictionary of {@link Repository} instances, and of the repositories of vORM that
+ * the models of the former ORM still load their relations from. {@code RepositoryHandler} is also the main entry point
+ * to build any {@link Repository} instances.
  *
  * <pre><code>
  *   public final FoosRepository extends Repository<Foo> { ... }
@@ -45,7 +46,7 @@ public final class RepositoriesHandler {
    * @throws RepositoryException if {@link R} does not provide a constructor that take a {@link PersistenceContext}
    * argument.
    */
-  public static <R extends Repository<?>> R of(final Class<R> repositoryType) {
+  public static <R> R of(final Class<R> repositoryType) {
     if (uniqueInstance == null) {
       uniqueInstance = new RepositoriesHandler();
     }
@@ -55,22 +56,34 @@ public final class RepositoriesHandler {
   // *******************************************************************************************************************
   // Attributes
   // *******************************************************************************************************************
-  /** The {@link Injector} to create instances of {@link Repository}. */
-  @Inject
+  /** The {@link Injector} to create instances of {@link Repository}, set by {@link #setInjector(Injector)}. */
   private static Injector injector;
-  /** The dictionary of repositories. */
-  private final Map<Class<? extends Repository<?>>, Repository<?>> repositories;
+  /** The dictionary of repositories, concurrent so that two requests can ask for a repository at the same time. */
+  private final ConcurrentMap<Class<?>, Object> repositories;
 
   // *******************************************************************************************************************
   // Construction & Initialization
   // *******************************************************************************************************************
 
   /**
+   * Sets the {@link Injector} that creates the {@link Repository} instances. Guice calls this method once, at the
+   * start of the application, through the static injection requested by {@link RepositoriesHandlerModule}: the models,
+   * which are not built by Guice, reach their repositories through {@link #of(Class)}, a static entry point that
+   * constructor injection cannot serve.
+   *
+   * @param applicationInjector the {@link Injector} of the application.
+   */
+  @Inject
+  static void setInjector(final Injector applicationInjector) {
+    injector = applicationInjector;
+  }
+
+  /**
    * Creates a new instance of {@link RepositoriesHandler}. This constructor is private, avoiding the instance creation
    * outside the single instance.
    */
   private RepositoriesHandler() {
-    repositories = new HashMap<>();
+    repositories = new ConcurrentHashMap<>();
   }
 
   // *******************************************************************************************************************
@@ -96,19 +109,38 @@ public final class RepositoriesHandler {
    * @throws RepositoryException if {@link R} does not provide a constructor that take a {@link PersistenceContext}
    * argument.
    */
+  private <R> R injectAndReturn(final Class<R> repositoryType) {
+    return inject(injector, repositories, repositoryType);
+  }
+
+  /**
+   * Returns the {@link Repository} of type {@link R} held by the provided dictionary, creating it with the provided
+   * {@link Injector} the first time it is requested. Package-private, so that the tests can give their own injector
+   * and dictionary without touching the ones of the application.
+   *
+   * @param usedInjector the {@link Injector} creating the repositories, {@code null} while none has been injected.
+   * @param dictionary the dictionary of the repositories already created; its {@link ConcurrentMap#computeIfAbsent}
+   * creates each repository once, without any lock of this class.
+   * @param repositoryType the specific type of {@link Repository} to retrieve.
+   * @param <R> the specific type of {@link Repository}.
+   *
+   * @return the {@link Repository} instance, corresponding to {@link R}.
+   *
+   * @throws RepositoryException if no injector is available, or if the injector cannot create {@link R}.
+   */
   @SuppressWarnings("unchecked")
-  private <R extends Repository<?>> R injectAndReturn(final Class<R> repositoryType) {
-    if (injector == null) throw new RepositoryException(String.format(INSTANTIATION_ERROR, Injector.class.getName()));
-    synchronized (repositories) {
-      try {
-        repositories.computeIfAbsent(repositoryType, injector::getInstance);
-        /* Return the existing repository, if it exists. */
-        if (repositories.containsKey(repositoryType)) return (R) repositories.get(repositoryType);
-      } catch (Exception e) {
-        throw new RepositoryException(String.format(INSTANTIATION_ERROR, repositoryType.getName()), e);
-      }
+  static <R> R inject(
+      final Injector usedInjector,
+      final ConcurrentMap<Class<?>, Object> dictionary,
+      final Class<R> repositoryType) {
+    if (usedInjector == null) {
+      throw new RepositoryException(String.format(INSTANTIATION_ERROR, Injector.class.getName()));
     }
-    throw new RepositoryException(String.format(INSTANTIATION_ERROR, repositoryType.getName()));
+    try {
+      return (R) dictionary.computeIfAbsent(repositoryType, usedInjector::getInstance);
+    } catch (RuntimeException e) {
+      throw new RepositoryException(String.format(INSTANTIATION_ERROR, repositoryType.getName()), e);
+    }
   }
 
 }

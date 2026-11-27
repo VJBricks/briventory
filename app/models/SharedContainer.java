@@ -11,6 +11,10 @@ import java.util.List;
 
 import static jooq.Tables.SHARED_CONTAINER;
 
+/**
+ * The {@code SharedContainer} class is a {@link Container} shared by every account of the <em>Briventory</em>
+ * instance. It is stored in the table {@code container}, and referenced by the table {@code shared_container}.
+ */
 public final class SharedContainer
     extends Container
     implements PersistableModel2<SharedContainer, ContainerRecord, SharedContainerRecord> {
@@ -28,19 +32,43 @@ public final class SharedContainer
   // Construction & Initialization
   // *******************************************************************************************************************
 
+  /**
+   * Creates a {@link SharedContainer} with the provided lockers.
+   *
+   * @param id the identifier of the container.
+   * @param idContainerType the identifier of the corresponding {@link ContainerType}.
+   * @param lockers the lockers held by the container, {@code null} when they have not been fetched yet.
+   */
   private SharedContainer(final long id, final long idContainerType,
                           final List<Locker> lockers) {
     super(id, idContainerType, lockers);
   }
 
+  /**
+   * Creates an existing {@link SharedContainer}, whose lockers have not been fetched yet.
+   *
+   * @param id the identifier of the container.
+   * @param idContainerType the identifier of the corresponding {@link ContainerType}.
+   */
   SharedContainer(final long id, final long idContainerType) {
     this(id, idContainerType, null);
   }
 
+  /**
+   * Creates a new {@link SharedContainer}, not persisted yet.
+   *
+   * @param containerType the {@link ContainerType} of the new container.
+   */
   public SharedContainer(final ContainerType containerType) {
     super(containerType);
   }
 
+  /**
+   * Creates the {@link SharedContainer} that will replace a {@link PrivateContainer}, keeping its identifier and its
+   * {@link ContainerType}. It is used to migrate the containers of an account when they become shared.
+   *
+   * @param privateContainer the {@link PrivateContainer} to migrate.
+   */
   public SharedContainer(final PrivateContainer privateContainer) {
     super(privateContainer.getId(), privateContainer.getContainerType());
   }

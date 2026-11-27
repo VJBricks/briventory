@@ -9,13 +9,16 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotNull;
-import jooq.tables.LockedAccount;
-import org.jooq.Record1;
-import org.jooq.impl.UpdatableRecordImpl;
+
+import java.beans.ConstructorProperties;
 
 import javax.annotation.Nonnull;
 import javax.annotation.processing.Generated;
-import java.beans.ConstructorProperties;
+
+import jooq.tables.LockedAccount;
+
+import org.jooq.Record1;
+import org.jooq.impl.UpdatableRecordImpl;
 
 
 /**
@@ -35,7 +38,7 @@ import java.beans.ConstructorProperties;
 )
 public class LockedAccountRecord extends UpdatableRecordImpl<LockedAccountRecord> {
 
-    private static final long serialVersionUID = -335663900;
+    private static final long serialVersionUID = -301998662;
 
     /**
      * Setter for <code>public.locked_account.id_account</code>.
@@ -85,6 +88,6 @@ public class LockedAccountRecord extends UpdatableRecordImpl<LockedAccountRecord
         super(LockedAccount.LOCKED_ACCOUNT);
 
         setIdAccount(idAccount);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

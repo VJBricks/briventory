@@ -3,11 +3,11 @@
 
 @(brickLinkTokensForm: Form[BrickLinkTokensForm])(implicit request: Http.Request, messages: play.i18n.Messages)
 
-  @implicitField = @{
+  @implicitField: FieldConstructor = @{
     FieldConstructor(templates.bootstrapFieldConstructor.f)
   }
 
-  <div id="bricklink-tokens-card" class="card h-100">
+  <div id="bricklink-tokens-card" class="card h-100" data-async-card data-async-flash="bricklink-tokens-card-submit">
     <div class="card-header">@messages("account.settings.sync.bricklink.title")</div>
     <div class="card-body">
       <p>@Html(messages("account.settings.sync.bricklink.explained"))</p>
@@ -17,7 +17,7 @@
           <p class="form-message text-danger">@error.format(messages)</p>
         }
       }
-      <form id="bricklink-tokens-card-form">
+      <form id="bricklink-tokens-card-form" action="@controllers.accounts.routes.AccountsController.updateBrickLinkTokens()" method="post" data-async-form>
         @helper.CSRF.formField
         @helper.input(brickLinkTokensForm("idAccount"), Symbol("type") -> "hidden") { (id, name, value, args) =>
           <input type="hidden" name="@name" id="@id" value="@value" @toHtmlArgs(args)>
@@ -37,13 +37,13 @@
       </form>
     </div>
     <div class="card-footer text-end">
-      @if(brickLinkTokensForm != null && brickLinkTokensForm.value().isPresent && !brickLinkTokensForm.get().isNew()) {
+      @if(brickLinkTokensForm.value().isPresent && !brickLinkTokensForm.value().get().isNew()) {
         <button type="button" id="bricklink-tokens-card-delete" class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#bricklink-tokens-card-clearance-modal">@messages("button.delete.caption")</button>
       }
-    <button type="submit" id="bricklink-tokens-card-submit" class="btn btn-primary" onclick="bricklinkTokensCardFormSubmission()">@messages("button.update.caption")</button>
+    <button type="submit" id="bricklink-tokens-card-submit" class="btn btn-primary" form="bricklink-tokens-card-form">@messages("button.update.caption")</button>
     </div>
 
-    @if(brickLinkTokensForm != null && brickLinkTokensForm.value().isPresent && !brickLinkTokensForm.get().isNew()) {
+    @if(brickLinkTokensForm.value().isPresent && !brickLinkTokensForm.value().get().isNew()) {
       <div class="modal fade" id="bricklink-tokens-card-clearance-modal" tabindex="-1" aria-labelledby="bricklink-tokens-card-clearance-modal-label" aria-hidden="true">
         <div class="modal-dialog">
           <div class="modal-content">
@@ -56,55 +56,11 @@
             </div>
             <div class="modal-footer">
               <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@messages.at("button.cancel.caption")</button>
-              <button type="button" class="btn btn-primary" onclick="deleteBrickLinkTokens()" data-bs-dismiss="modal">@messages.at("button.delete.caption")</button>
+              <button type="button" class="btn btn-primary" data-async-delete="@controllers.accounts.routes.AccountsController.deleteBrickLinkTokens()" data-bs-dismiss="modal">@messages.at("button.delete.caption")</button>
             </div>
           </div>
         </div>
       </div>
     }
 
-    <script>
-          /** Performs the submission of the <code>email-card-form</code>. */
-          function bricklinkTokensCardFormSubmission() {
-            blockWithSpinner("#bricklink-tokens-card");
-
-            settingsJSRoutes.controllers.accounts.AccountsController.updateBrickLinkTokens().ajax({
-              async: true,
-              method: "POST",
-              data: $("#bricklink-tokens-card-form").serialize(),
-              success: function (data) {
-                $("#bricklink-tokens-card").replaceWith(data);
-                classTransition("#bricklink-tokens-card-submit", "btn-success", 3000);
-              },
-              error: function (data) {
-                $("#bricklink-tokens-card").replaceWith(data.responseText);
-                classTransition("#bricklink-tokens-card-submit", "btn-danger", 3000);
-              }
-            });
-          }
-
-          $("#bricklink-tokens-card-form").submit(function () {
-            bricklinkTokensCardFormSubmission();
-            return false;
-          });
-
-          @if(brickLinkTokensForm != null && brickLinkTokensForm.value().isPresent && !brickLinkTokensForm.get().isNew) {
-
-          function deleteBrickLinkTokens() {
-            blockWithSpinner("#bricklink-tokens-card");
-
-            settingsJSRoutes.controllers.accounts.AccountsController.deleteBrickLinkTokens().ajax({
-              async: true,
-              method: "DELETE",
-              success: function (data) {
-                $("#bricklink-tokens-card").replaceWith(data);
-              },
-              error: function (data) {
-                $("#bricklink-tokens-card").replaceWith(data.responseText);
-              }
-            });
-          }
-
-          }
-  </script>
   </div>

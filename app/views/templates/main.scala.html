@@ -1,14 +1,17 @@
-@import org.webjars.play.WebJarsUtil
-
-@this(webJarsUtil: WebJarsUtil)
-@(title: String, stylesheets: List[Call] = Nil, javascripts: List[Call] = Nil, jsRoutes: List[Call] = Nil, webJarsJsAssets: List[WebJarsUtil#WebJarAsset] = Nil)(content: Html)(implicit messages: play.i18n.Messages)
+@*
+ * The foundation of every page (DESIGN.md, section 2): the head (icons, the styles and scripts built under assets/),
+ * the background of the page, and the footer. The pages never use it directly, but through signedin, lite or error.
+ *
+ * stylesheets and javascripts are the styles and the scripts (ES modules) of a page, after those of every page.
+ *@
+@this()
+@(title: String, stylesheets: List[Call], javascripts: List[Call])(content: Html)(implicit request: Http.Request, messages: play.i18n.Messages)
 
 <!DOCTYPE html>
-<html lang="@messages.lang().code()">
+<html lang="@messages.lang().code()" data-bs-theme="light" data-loading-label="@messages("global.loading")">
   <head>
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
 
     <title>@(utils.BriventoryBuildInfo.name + ": " + title)</title>
 
@@ -24,50 +27,27 @@
     <meta name="msapplication-config" content="@routes.Assets.versioned("images/browserconfig.xml")">
     <meta name="theme-color" content="#ffffff">
 
-    @webJarsUtil.locate("font-awesome", "all.css").css()
-    @webJarsUtil.locate("bootstrap", "bootstrap.min.css").css()
-
-    @styles = @{
-      routes.Assets.versioned("stylesheets/main.css") :: stylesheets.toList
+    @for(stylesheet <- routes.Assets.versioned("css/main.css") :: stylesheets.toList) {
+      <link rel="stylesheet" href="@stylesheet" @helper.CSPNonce.attr>
     }
-
-    @for(stylesheet <- styles) {
-      <link rel="stylesheet" media="all" href="@stylesheet"/>
-    }
-
-    @webJarsUtil.locate("jquery", "jquery.min.js").script()
-    @webJarsUtil.locate("bootstrap", "bootstrap.bundle.min.js").script()
-
-    @for(jsAssets <- webJarsJsAssets) {
-      @jsAssets.script()
-    }
-
-    @for(route <- jsRoutes) {
-      <script defer src="@route" type="text/javascript"></script>
-    }
-
-    @scripts = @{
-      routes.Assets.versioned("javascripts/main.js") :: javascripts.toList
-    }
-
-    @for(javascript <- scripts) {
-      <script defer src="@javascript" type="text/javascript"></script>
+    @for(javascript <- routes.Assets.versioned("js/main.js") :: javascripts.toList) {
+      <script type="module" src="@javascript" @helper.CSPNonce.attr></script>
     }
   </head>
-  <body>
+  <body class="page-background d-flex flex-column">
     @content
 
-  <footer class="d-flex flex-wrap justify-content-between align-items-center py-3 px-3 my-4 border-top">
-    <div class="col-md-6 d-flex align-items-center">
-      <a href="https://www.varani.ch/briventory" class="mb-3 me-2 mb-md-0 text-muted text-decoration-none lh-1">
-        <img src="@routes.Assets.versioned("images/varani_logo_small.png")" alt="Varani.ch Logo" width="133" height="25" class="d-inline-block align-text-top">
+    <footer class="app-footer glass d-flex flex-wrap justify-content-between align-items-center gap-2 mt-auto">
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <a href="https://www.varani.ch/briventory" class="lh-1">
+          <img src="@routes.Assets.versioned("images/varani_logo_small.png")" alt="Varani.ch" class="footer-logo">
+        </a>
+        <span class="text-body-secondary small">© 2022 varani.ch | @messages("lego.disclaimer")</span>
+      </div>
+      <a class="text-body-secondary" href="@routes.PublicController.credits()" title="@messages("credits.title")">
+        <i aria-hidden="true" class="fa-brands fa-osi"></i>
+        <span class="visually-hidden">@messages("credits.title")</span>
       </a>
-      <span class="text-muted">© 2022 varani.ch | @messages("lego.disclaimer")</span>
-    </div>
-
-    <ul class="nav col-md-3 justify-content-end list-unstyled d-flex">
-      <li class="ms-3"><a class="text-muted" href="@routes.PublicController.credits()"><i aria-hidden="true" class="fab fa-osi"></i></a></li>
-    </ul>
-  </footer>
+    </footer>
   </body>
 </html>

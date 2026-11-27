@@ -9,13 +9,16 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotNull;
-import jooq.tables.SharedContainer;
-import org.jooq.Record1;
-import org.jooq.impl.UpdatableRecordImpl;
+
+import java.beans.ConstructorProperties;
 
 import javax.annotation.Nonnull;
 import javax.annotation.processing.Generated;
-import java.beans.ConstructorProperties;
+
+import jooq.tables.SharedContainer;
+
+import org.jooq.Record1;
+import org.jooq.impl.UpdatableRecordImpl;
 
 
 /**
@@ -35,7 +38,7 @@ import java.beans.ConstructorProperties;
 )
 public class SharedContainerRecord extends UpdatableRecordImpl<SharedContainerRecord> {
 
-    private static final long serialVersionUID = -406277305;
+    private static final long serialVersionUID = -372612067;
 
     /**
      * Setter for <code>public.shared_container.id_container</code>.
@@ -85,6 +88,6 @@ public class SharedContainerRecord extends UpdatableRecordImpl<SharedContainerRe
         super(SharedContainer.SHARED_CONTAINER);
 
         setIdContainer(idContainer);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

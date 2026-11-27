@@ -16,6 +16,11 @@ import java.util.List;
 
 import static controllers.accounts.AccountsController.nbvcxz;
 
+/**
+ * The {@code AdminSignUpForm} holds the data submitted to create the first administrator account. Besides the field
+ * constraints, its {@link #validate(AccountsRepository)} method checks that the e-mail address is not already used,
+ * that the password is strong enough and that it has been repeated identically.
+ */
 @ValidateWithAccountsRepository
 public final class AdminSignUpForm implements ValidatableWithAccountsRepository<List<ValidationError>> {
 
@@ -48,10 +53,14 @@ public final class AdminSignUpForm implements ValidatableWithAccountsRepository<
   private String passwordRepetition;
 
   /** @return the first name. */
-  public String getFirstname() { return firstname; }
+  public String getFirstname() {
+    return firstname;
+  }
 
   /** @return the last name. */
-  public String getLastname() { return lastname; }
+  public String getLastname() {
+    return lastname;
+  }
 
   /**
    * Sets the first name.
@@ -72,7 +81,9 @@ public final class AdminSignUpForm implements ValidatableWithAccountsRepository<
   }
 
   /** @return the e-mail address. */
-  public String getEmail() { return email; }
+  public String getEmail() {
+    return email;
+  }
 
   /**
    * Sets the e-mail address.
@@ -84,7 +95,9 @@ public final class AdminSignUpForm implements ValidatableWithAccountsRepository<
   }
 
   /** @return the password. */
-  public String getPassword() { return password; }
+  public String getPassword() {
+    return password;
+  }
 
   /**
    * Sets the password.
@@ -96,7 +109,9 @@ public final class AdminSignUpForm implements ValidatableWithAccountsRepository<
   }
 
   /** @return the password repetition. */
-  public String getPasswordRepetition() { return passwordRepetition; }
+  public String getPasswordRepetition() {
+    return passwordRepetition;
+  }
 
   /**
    * Sets the password repetition.
@@ -107,30 +122,66 @@ public final class AdminSignUpForm implements ValidatableWithAccountsRepository<
     this.passwordRepetition = passwordRepetition;
   }
 
+  /**
+   * Validates the form: the names, the e-mail address and the password are required, the e-mail address must not be
+   * in use, the password must be strong enough and repeated. A field absent from the request is {@code null}: it is
+   * reported as required, and the checks depending on it are skipped.
+   *
+   * @param accountsRepository the {@link AccountsRepository}, to check that the e-mail address is not in use.
+   *
+   * @return the {@link ValidationError} instances, in the order of the fields; empty if the form is valid.
+   */
   @Override
   public List<ValidationError> validate(final AccountsRepository accountsRepository) {
-    LinkedList<ValidationError> l = new LinkedList<>();
+    final List<ValidationError> errors = new LinkedList<>();
 
-    if (firstname.isBlank())
-      l.add(new ValidationError("firstname", ERROR_REQUIRED));
+    if (isBlank(firstname)) {
+      errors.add(new ValidationError("firstname", ERROR_REQUIRED));
+    }
 
-    if (lastname.isBlank())
-      l.add(new ValidationError("lastname", ERROR_REQUIRED));
+    if (isBlank(lastname)) {
+      errors.add(new ValidationError("lastname", ERROR_REQUIRED));
+    }
 
-    if (email.isBlank())
-      l.add(new ValidationError("email", ERROR_REQUIRED));
+    if (isBlank(email)) {
+      errors.add(new ValidationError("email", ERROR_REQUIRED));
+    } else if (accountsRepository.emailAlreadyExists(email)) {
+      errors.add(new ValidationError("email", "auth.signup.error.email.exist"));
+    }
 
-    if (accountsRepository.emailAlreadyExists(email))
-      l.add(new ValidationError("email", "auth.signup.error.email.exist"));
+    if (isBlank(password)) {
+      errors.add(new ValidationError("password", ERROR_REQUIRED));
+      return errors;
+    }
 
-    final var nbvcxz = nbvcxz(firstname, lastname, email);
-    if (nbvcxz.estimate(password).getBasicScore() < Constraints.PASSWORD_MIN_STRENGTH)
-      l.add(new ValidationError("password", "auth.signup.error.password.weak",
-                                Collections.singletonList(Constraints.PASSWORD_MIN_STRENGTH)));
+    final var nbvcxz = nbvcxz(nullToEmpty(firstname), nullToEmpty(lastname), nullToEmpty(email));
+    if (nbvcxz.estimate(password).getBasicScore() < Constraints.PASSWORD_MIN_STRENGTH) {
+      errors.add(new ValidationError("password", "auth.signup.error.password.weak",
+                                     Collections.singletonList(Constraints.PASSWORD_MIN_STRENGTH)));
+    }
 
-    if (!password.equals(passwordRepetition))
-      l.add(new ValidationError("passwordRepetition", "auth.signup.error.passwordRepetition.mismatch"));
-    return l;
+    if (!password.equals(passwordRepetition)) {
+      errors.add(new ValidationError("passwordRepetition", "auth.signup.error.passwordRepetition.mismatch"));
+    }
+    return errors;
+  }
+
+  /**
+   * @param value a field of the form, possibly {@code null}.
+   *
+   * @return {@code true} if the field is {@code null} or blank.
+   */
+  private static boolean isBlank(final String value) {
+    return value == null || value.isBlank();
+  }
+
+  /**
+   * @param value a field of the form, possibly {@code null}.
+   *
+   * @return the field, or an empty string if it is {@code null}.
+   */
+  private static String nullToEmpty(final String value) {
+    return value == null ? "" : value;
   }
 
 }

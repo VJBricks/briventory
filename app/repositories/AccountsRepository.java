@@ -6,7 +6,11 @@ import jooq.tables.records.LockedAccountRecord;
 import models.Account;
 import org.jooq.DSLContext;
 import org.jooq.Select;
-import orm.*;
+import orm.Action;
+import orm.DeleteRecordAction;
+import orm.PersistRecordAction;
+import orm.RecordLoader;
+import orm.Repository;
 import play.data.validation.ValidationError;
 
 import javax.inject.Inject;
@@ -15,7 +19,9 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
-import static jooq.Tables.*;
+import static jooq.Tables.ACCOUNT;
+import static jooq.Tables.ADMINISTRATOR;
+import static jooq.Tables.LOCKED_ACCOUNT;
 
 /**
  * The {@code ActorsRepository} handle all database actions on the following tables: {@link jooq.tables.Account},
@@ -47,16 +53,28 @@ public final class AccountsRepository extends Repository<Account> {
    *
    * @param account the {@link Account} to persist.
    */
-  public void persist(final Account account) { super.persist(account); }
+  public void persist(final Account account) {
+    super.persist(account);
+  }
 
   /**
    * Deletes the provided {@link Account} from the database.
    *
    * @param account the {@link Account} to delete.
    */
-  public void delete(final Account account) { deleteInTransaction(account); }
+  public void delete(final Account account) {
+    deleteInTransaction(account);
+  }
 
-  public void delete(final List<Account> accounts) { deleteAllInTransaction(accounts); }
+  /**
+   * Deletes the provided {@link Account} instances from the database, in a single transaction: if one of them cannot
+   * be deleted, none is.
+   *
+   * @param accounts the {@link List} of {@link Account} instances to delete.
+   */
+  public void delete(final List<Account> accounts) {
+    deleteAllInTransaction(accounts);
+  }
 
   // *******************************************************************************************************************
   // Locked Users Matters
@@ -76,10 +94,11 @@ public final class AccountsRepository extends Repository<Account> {
                                 final LockedAccountRecord lockedAccountRecord = dslContext.newRecord(LOCKED_ACCOUNT)
                                                                                           .setIdAccount(a.getId());
                                 Action action;
-                                if (Boolean.TRUE.equals(isLocked))
+                                if (Boolean.TRUE.equals(isLocked)) {
                                   action = new PersistRecordAction<>(lockedAccountRecord);
-                                else
+                                } else {
                                   action = new DeleteRecordAction<>(lockedAccountRecord);
+                                }
                                 return Collections.singletonList(action);
                               });
   }
@@ -136,10 +155,11 @@ public final class AccountsRepository extends Repository<Account> {
                                 final AdministratorRecord administratorRecord = dslContext.newRecord(ADMINISTRATOR)
                                                                                           .setIdAccount(a.getId());
                                 Action action;
-                                if (Boolean.TRUE.equals(isAdministrator))
+                                if (Boolean.TRUE.equals(isAdministrator)) {
                                   action = new PersistRecordAction<>(administratorRecord);
-                                else
+                                } else {
                                   action = new DeleteRecordAction<>(administratorRecord);
+                                }
                                 return Collections.singletonList(action);
                               });
   }
@@ -186,7 +206,8 @@ public final class AccountsRepository extends Repository<Account> {
    * @return {@code true} the {@link Account} is the last active administrator, otherwise {@code false}.
    */
   public boolean isLastActiveAdministrator(final Account account) {
-    return exists(dslContext ->
+    // The last one when no other active administrator exists (the query looks for the others).
+    return !exists(dslContext ->
                       dslContext.select(ADMINISTRATOR.asterisk())
                                 .from(ADMINISTRATOR)
                                 .leftJoin(LOCKED_ACCOUNT).on(ADMINISTRATOR.ID_ACCOUNT.eq(LOCKED_ACCOUNT.ID_ACCOUNT))
@@ -203,13 +224,12 @@ public final class AccountsRepository extends Repository<Account> {
    * @return {@code true} the {@link Account} is the last active administrator, otherwise {@code false}.
    */
   public boolean isLastActiveAdministrator(final DSLContext dslContext, final Account account) {
-    final Integer count = dslContext.selectCount()
+    final int count = dslContext.selectCount()
                                     .from(ADMINISTRATOR)
                                     .leftJoin(LOCKED_ACCOUNT).on(ADMINISTRATOR.ID_ACCOUNT.eq(LOCKED_ACCOUNT.ID_ACCOUNT))
                                     .where(ADMINISTRATOR.ID_ACCOUNT.ne(account.getId())
                                                                    .and(LOCKED_ACCOUNT.ID_ACCOUNT.isNull()))
-                                    .fetchOneInto(Integer.class);
-    if (count == null) return false;
+                                    .fetchSingle(0, int.class);
     return count == 0;
   }
 
@@ -228,7 +248,9 @@ public final class AccountsRepository extends Repository<Account> {
   // *******************************************************************************************************************
 
   /** @return all {@link Account}s in the database. */
-  public List<Account> getAll() { return fetch(Account.ACCOUNT_MAPPER, dslContext -> dslContext.selectFrom(ACCOUNT)); }
+  public List<Account> getAll() {
+    return fetch(Account.ACCOUNT_MAPPER, dslContext -> dslContext.selectFrom(ACCOUNT));
+  }
 
   /**
    * Retrieves the {@link Account} corresponding to the id provided.
@@ -260,14 +282,40 @@ public final class AccountsRepository extends Repository<Account> {
   // *******************************************************************************************************************
   // Data Validation
   // *******************************************************************************************************************
-  public List<ValidationError> validate(final Account account) { return super.validate(account); }
+  /**
+   * Validates the provided {@link Account}, as it would be before its persistence.
+   *
+   * @param account the {@link Account} to validate.
+   *
+   * @return the {@link List} of {@link ValidationError} instances, empty if the account is valid.
+   */
+  public List<ValidationError> validate(final Account account) {
+    return super.validate(account);
+  }
 
+  /**
+   * Checks if the provided e-mail address is already used by another account than the one provided. The comparison
+   * ignores the case and the surrounding blanks of {@code email}.
+   *
+   * @param account the {@link Account} to exclude from the search, typically the one being modified.
+   * @param email the e-mail address to look for; it must not be {@code null}.
+   *
+   * @return {@code true} if another account uses the e-mail address, otherwise {@code false}.
+   */
   public boolean emailAlreadyExists(final Account account, final String email) {
     return exists(dslContext -> dslContext.selectFrom(ACCOUNT)
                                           .where(ACCOUNT.EMAIL.equalIgnoreCase(email.trim()))
                                           .and(ACCOUNT.ID.ne(account.getId())));
   }
 
+  /**
+   * Checks if the provided e-mail address is already used by an account. The comparison ignores the case and the
+   * surrounding blanks of {@code email}.
+   *
+   * @param email the e-mail address to look for; it must not be {@code null}.
+   *
+   * @return {@code true} if an account uses the e-mail address, otherwise {@code false}.
+   */
   public boolean emailAlreadyExists(final String email) {
     return exists(dslContext -> dslContext.selectFrom(ACCOUNT)
                                           .where(ACCOUNT.EMAIL.equalIgnoreCase(email.trim())));

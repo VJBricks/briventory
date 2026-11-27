@@ -9,6 +9,7 @@ import javax.inject.Inject;
 
 import static jooq.tables.LockedAccount.LOCKED_ACCOUNT;
 
+/** The {@code LockedAccountsRepository} handles the database actions on the table {@link jooq.tables.LockedAccount}. */
 public final class LockedAccountsRepository extends Repository<LockedAccount> {
 
   /**
@@ -21,6 +22,13 @@ public final class LockedAccountsRepository extends Repository<LockedAccount> {
     super(briventoryDB);
   }
 
+  /**
+   * Retrieves the {@link LockedAccount} matching the provided {@link Account}.
+   *
+   * @param account the {@link Account}, already persisted.
+   *
+   * @return the {@link LockedAccount}, or {@code null} if the account is not locked.
+   */
   public LockedAccount findByAccount(final Account account) {
     return fetchOne(LockedAccount.LOCKED_ACCOUNT_MAPPER,
                     dslContext -> dslContext.selectFrom(LOCKED_ACCOUNT)

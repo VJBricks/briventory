@@ -9,11 +9,20 @@ import orm.models.ValidatableModel;
 import play.data.validation.ValidationError;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.LinkedList;
 import java.util.List;
 
 import static jooq.Tables.REBRICKABLE_TOKENS;
 
+/**
+ * The {@code RebrickableTokens} class is the representation of the table {@code rebrickable_tokens} in the
+ * <em>Briventory</em> database.
+ * <p>
+ * The {@code RebrickableTokens} class holds the key of an {@link Account} to connect to the Rebrickable API. The key
+ * can be obtained from the settings of a <a href="https://rebrickable.com/api/">Rebrickable</a> account.
+ * </p>
+ */
 public final class RebrickableTokens extends Model implements
     PersistableModel1<RebrickableTokens, RebrickableTokensRecord>,
     ValidatableModel<ValidationError> {
@@ -64,7 +73,7 @@ public final class RebrickableTokens extends Model implements
    * @param key the API key.
    */
   public RebrickableTokens(final Account account, final String key) {
-    this(account.getId(), key, LocalDate.now());
+    this(account.getId(), key, LocalDate.now(ZoneId.systemDefault()));
   }
 
   // *******************************************************************************************************************
@@ -90,8 +99,9 @@ public final class RebrickableTokens extends Model implements
   @Override
   public List<ValidationError> validate(final DSLContext dslContext) {
     List<ValidationError> errors = new LinkedList<>();
-    if (key == null || key.isBlank())
+    if (key == null || key.isBlank()) {
       errors.add(new ValidationError("key", "rebrickableTokens.error.key.empty"));
+    }
     return errors;
   }
 
@@ -112,7 +122,9 @@ public final class RebrickableTokens extends Model implements
   }
 
   /** @return the authentication key. */
-  public String getKey() { return key; }
+  public String getKey() {
+    return key;
+  }
 
   /**
    * Sets the authentication key.
@@ -127,7 +139,9 @@ public final class RebrickableTokens extends Model implements
   }
 
   /** @return the validity of the tokens. */
-  public LocalDate getValidUntil() { return validUntil; }
+  public LocalDate getValidUntil() {
+    return validUntil;
+  }
 
   /**
    * Sets the validity of these tokens.

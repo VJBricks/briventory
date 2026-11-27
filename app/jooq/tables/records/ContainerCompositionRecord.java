@@ -9,14 +9,16 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import jakarta.validation.constraints.NotNull;
-import jooq.tables.ContainerComposition;
-import org.jooq.Record2;
-import org.jooq.impl.UpdatableRecordImpl;
+
+import java.beans.ConstructorProperties;
 
 import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
 import javax.annotation.processing.Generated;
-import java.beans.ConstructorProperties;
+
+import jooq.tables.ContainerComposition;
+
+import org.jooq.Record2;
+import org.jooq.impl.UpdatableRecordImpl;
 
 
 /**
@@ -39,7 +41,7 @@ import java.beans.ConstructorProperties;
 )
 public class ContainerCompositionRecord extends UpdatableRecordImpl<ContainerCompositionRecord> {
 
-    private static final long serialVersionUID = 707648231;
+    private static final long serialVersionUID = -382244369;
 
     /**
      * Setter for <code>public.container_composition.id_container</code>.
@@ -80,7 +82,7 @@ public class ContainerCompositionRecord extends UpdatableRecordImpl<ContainerCom
     /**
      * Setter for <code>public.container_composition.position</code>.
      */
-    public ContainerCompositionRecord setPosition(@Nullable Short value) {
+    public ContainerCompositionRecord setPosition(Short value) {
         set(2, value);
         return this;
     }
@@ -88,8 +90,7 @@ public class ContainerCompositionRecord extends UpdatableRecordImpl<ContainerCom
     /**
      * Getter for <code>public.container_composition.position</code>.
      */
-    @Column(name = "position")
-    @Nullable
+    @Column(name = "position", nullable = false)
     public Short getPosition() {
         return (Short) get(2);
     }
@@ -119,12 +120,12 @@ public class ContainerCompositionRecord extends UpdatableRecordImpl<ContainerCom
      * Create a detached, initialised ContainerCompositionRecord
      */
     @ConstructorProperties({ "idContainer", "idLocker", "position" })
-    public ContainerCompositionRecord(@Nonnull Long idContainer, @Nonnull Long idLocker, @Nullable Short position) {
+    public ContainerCompositionRecord(@Nonnull Long idContainer, @Nonnull Long idLocker, Short position) {
         super(ContainerComposition.CONTAINER_COMPOSITION);
 
         setIdContainer(idContainer);
         setIdLocker(idLocker);
         setPosition(position);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

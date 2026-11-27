@@ -24,7 +24,7 @@ public final class SessionHelper {
    * @param accountsRepository the {@link AccountsRepository} instance.
    */
   @Inject
-  private SessionHelper(final AccountsRepository accountsRepository) {
+  SessionHelper(final AccountsRepository accountsRepository) {
     this.accountsRepository = accountsRepository;
   }
 
@@ -41,6 +41,17 @@ public final class SessionHelper {
   }
 
   /**
+   * Tells whether the session of a request names an account, valid or not.
+   *
+   * @param request the {@link Http.Request} holding the session.
+   *
+   * @return {@code true} if the session holds the identifier of an account.
+   */
+  public boolean holdsAccount(final Http.Request request) {
+    return request.session().get(USER_ID_KEY).isPresent();
+  }
+
+  /**
    * Retrieves the {@link Account} instance from the session.
    *
    * @param request the {@link Http.Request} holding the session.
@@ -50,12 +61,14 @@ public final class SessionHelper {
    */
   public Optional<Account> retrieveAccount(final Http.Request request) {
     Optional<String> userIdValue = request.session().get(USER_ID_KEY);
-    if (userIdValue.isEmpty()) return Optional.empty();
+    if (userIdValue.isEmpty()) {
+      return Optional.empty();
+    }
 
     try {
       final var userId = Long.parseLong(userIdValue.get());
       return accountsRepository.findById(userId);
-    } catch (Exception e) {
+    } catch (Exception _) {
       return Optional.empty();
     }
   }
@@ -70,13 +83,15 @@ public final class SessionHelper {
    */
   public Optional<String> retrieveEmail(final Http.Request request) {
     Optional<String> userIdValue = request.session().get(USER_ID_KEY);
-    if (userIdValue.isEmpty()) return Optional.empty();
+    if (userIdValue.isEmpty()) {
+      return Optional.empty();
+    }
 
     try {
       final var userId = Long.parseLong(userIdValue.get());
       final Optional<Account> accountOptional = accountsRepository.findById(userId);
       return accountOptional.map(Account::getEmail);
-    } catch (Exception e) {
+    } catch (Exception _) {
       return Optional.empty();
     }
   }

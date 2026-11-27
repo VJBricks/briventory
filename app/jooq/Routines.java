@@ -4,14 +4,15 @@
 package jooq;
 
 
+import javax.annotation.processing.Generated;
+
 import jooq.routines.Unaccent1;
 import jooq.routines.Unaccent2;
 import jooq.routines.UnaccentInit;
 import jooq.routines.UnaccentLexize;
+
 import org.jooq.Configuration;
 import org.jooq.Field;
-
-import javax.annotation.processing.Generated;
 
 
 /**

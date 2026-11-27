@@ -23,7 +23,6 @@ import javax.inject.Inject;
  *   <li>{@code /status}</li>
  *   <li>{@code /auth}</li>
  *   <li>{@code /assets}</li>
- *   <li>{@code /webjars}</li>
  *   <li>{@code /robots.txt}</li>
  * </ul>
  */
@@ -36,6 +35,14 @@ public final class CustomHttpRequestHandler extends DefaultHttpRequestHandler {
   /** The injected {@link AccountsRepository} instance. */
   private final AccountsRepository usersRepository;
 
+  /**
+   * Creates the {@link CustomHttpRequestHandler}, by injecting the necessary parameters.
+   *
+   * @param underlying the default request handler of Play, used when the application is not in maintenance.
+   * @param maintenanceController the {@link MaintenanceController}, serving the maintenance pages.
+   * @param revisionRepository the {@link ConfigurationRepository}, telling if the database is initialized.
+   * @param usersRepository the {@link AccountsRepository}, telling if there is an active administrator.
+   */
   @Inject
   public CustomHttpRequestHandler(final JavaCompatibleHttpRequestHandler underlying,
                                   final MaintenanceController maintenanceController,
@@ -56,11 +63,11 @@ public final class CustomHttpRequestHandler extends DefaultHttpRequestHandler {
       final boolean isDatabaseInitialized = revisionRepository.isDatabaseInitialized();
       final boolean hasActiveAdministrator = usersRepository.hasActiveAdministrator();
       maintenance = !isDatabaseInitialized || !hasActiveAdministrator;
-    } catch (Exception e) {
+    } catch (Exception _) {
       maintenance = true;
     }
 
-    if (maintenance && !requestHeader.uri().matches("^/(maintenance|status|auth|assets|webjars|robots.txt).*")) {
+    if (maintenance && !requestHeader.uri().matches("^/(maintenance|status|auth|assets|robots.txt).*")) {
       var minimalRouter = Router.empty();
       var request = requestHeader.withBody(null);
       var handler = minimalRouter.route(requestHeader).orElseGet(

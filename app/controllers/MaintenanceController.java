@@ -10,6 +10,10 @@ import repositories.ConfigurationRepository;
 
 import javax.inject.Inject;
 
+/**
+ * The {@code MaintenanceController} serves the pages shown while the application cannot be used normally: the
+ * database is not initialized (or its revision is not compatible), or there is no active administrator.
+ */
 public final class MaintenanceController extends Controller {
 
   // *******************************************************************************************************************
@@ -39,7 +43,7 @@ public final class MaintenanceController extends Controller {
   // *******************************************************************************************************************
 
   /**
-   * Creates a new instance of {@link GlobalController} by injecting the necessary parameters.
+   * Creates a new instance of {@link MaintenanceController} by injecting the necessary parameters.
    *
    * @param messagesApi the {@link MessagesApi} instance.
    * @param accountsRepository the {@link AccountsRepository} instance.
@@ -71,7 +75,7 @@ public final class MaintenanceController extends Controller {
    */
   public Result maintenance(final Http.Request request) {
     return Results.status(Http.Status.SERVICE_UNAVAILABLE,
-                          maintenanceView.render(messagesApi.preferred(request)));
+                          maintenanceView.render(request, messagesApi.preferred(request)));
   }
 
   /**
@@ -88,8 +92,9 @@ public final class MaintenanceController extends Controller {
     final boolean maintenance = !isDatabaseInitialized || !hasActiveAdministrator;
 
     final var messages = messagesApi.preferred(request);
-    if (!maintenance)
+    if (!maintenance) {
       return badRequest(badRequestView.render(request, messages));
+    }
 
     return ok(statusView.render(isDatabaseInitialized,
                                 hasActiveAdministrator,

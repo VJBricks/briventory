@@ -1,8 +1,8 @@
 @this(error: templates.error)
-@()(implicit messages: play.i18n.Messages)
+@()(implicit request: Http.Request, messages: play.i18n.Messages)
 
 @error(messages("maintenance.title")) {
   <h2>@messages("maintenance.string")</h2>
-  <h1>503</h1>
-  <h3>@messages("maintenance.substring")</h3>
+  <p class="error-code">503</p>
+  <p class="mt-3">@messages("maintenance.substring")</p>
 }

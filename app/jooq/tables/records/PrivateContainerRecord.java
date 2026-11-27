@@ -9,14 +9,17 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotNull;
-import jooq.tables.PrivateContainer;
-import org.jooq.Record1;
-import org.jooq.impl.UpdatableRecordImpl;
+
+import java.beans.ConstructorProperties;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import javax.annotation.processing.Generated;
-import java.beans.ConstructorProperties;
+
+import jooq.tables.PrivateContainer;
+
+import org.jooq.Record1;
+import org.jooq.impl.UpdatableRecordImpl;
 
 
 /**
@@ -36,7 +39,7 @@ import java.beans.ConstructorProperties;
 )
 public class PrivateContainerRecord extends UpdatableRecordImpl<PrivateContainerRecord> {
 
-    private static final long serialVersionUID = 1925802779;
+    private static final long serialVersionUID = 1959468017;
 
     /**
      * Setter for <code>public.private_container.id_container</code>.
@@ -104,6 +107,6 @@ public class PrivateContainerRecord extends UpdatableRecordImpl<PrivateContainer
 
         setIdContainer(idContainer);
         setIdAccount(idAccount);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

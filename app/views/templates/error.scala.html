@@ -1,7 +1,12 @@
+@*
+ * The layout of the error pages (bad request, forbidden, not found, maintenance): a lite page whose panel centres the
+ * status code, in large, and its explanation (DESIGN.md, section 2.6).
+ *@
 @this(lite: templates.lite)
-@(title: String, stylesheets: List[Call] = Nil)(content: Html)(implicit messages: play.i18n.Messages)
+@(title: String)(content: Html)(implicit request: Http.Request, messages: play.i18n.Messages)
 
-@lite(title,
-  routes.Assets.versioned("stylesheets/error.css") :: stylesheets.toList) {
-  @content
+@lite(title) {
+  <div class="error-panel">
+    @content
+  </div>
 }

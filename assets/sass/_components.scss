@@ -1,0 +1,21 @@
+// The small components of Briventory (DESIGN.md, section 4).
+
+/// The overlay covering an element while an asynchronous request runs (ts/lib/dom.ts).
+.spinner-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  border-radius: inherit;
+  background-color: rgba(0, 0, 0, 0.2);
+}
+
+/// The messages under a form field.
+.form-message {
+  margin-bottom: 0;
+  font-size: 0.8rem;
+}
+
+/// The dropdown panels of the storage page, never wider than most of the screen.
+.dropdown-panel {
+  max-width: 70vw;
+}

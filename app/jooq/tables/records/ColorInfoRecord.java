@@ -10,13 +10,16 @@ import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
-import jooq.tables.ColorInfo;
-import org.jooq.Record2;
-import org.jooq.impl.UpdatableRecordImpl;
+
+import java.beans.ConstructorProperties;
 
 import javax.annotation.Nonnull;
 import javax.annotation.processing.Generated;
-import java.beans.ConstructorProperties;
+
+import jooq.tables.ColorInfo;
+
+import org.jooq.Record2;
+import org.jooq.impl.UpdatableRecordImpl;
 
 
 /**
@@ -39,7 +42,7 @@ import java.beans.ConstructorProperties;
 )
 public class ColorInfoRecord extends UpdatableRecordImpl<ColorInfoRecord> {
 
-    private static final long serialVersionUID = -312523940;
+    private static final long serialVersionUID = -278858702;
 
     /**
      * Setter for <code>public.color_info.id_color</code>.
@@ -165,6 +168,6 @@ public class ColorInfoRecord extends UpdatableRecordImpl<ColorInfoRecord> {
         setIdRgba(idRgba);
         setName(name);
         setColorId(colorId);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

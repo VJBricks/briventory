@@ -7,13 +7,11 @@
         containerTypes: List[ContainerType],
         unusedContainerTypes: List[ContainerType],
         lockerSizes: List[LockerSize],
-        unusedLockerSizes: List[LockerSize])(implicit messages: play.i18n.Messages)
+        unusedLockerSizes: List[LockerSize])(implicit request: Http.Request, messages: play.i18n.Messages)
 
 @signedin(title = messages("storage.title"),
   account,
-  Nil,
-  Nil,
-  controllers.storage.routes.StorageController.js() :: Nil) {
+  javascripts = routes.Assets.versioned("js/storage.js") :: Nil) {
   <div class="container-fluid">
 
     <h2>@messages("storage.title")</h2>
@@ -32,7 +30,8 @@
           <div class="accordion-body">
 
             <div class="d-flex flex-row justify-content-between align-items-center">
-              <form id="storage-filter-form" class="d-flex flex-column">
+              <form id="storage-filter-form" class="d-flex flex-column" data-containers-url="@controllers.storage.routes.StorageController.containers()">
+                @helper.CSRF.formField
 
                 <div class="d-flex flex-row flex-wrap align-items-center">
                   <div class="d-flex flex-column m-2">
@@ -52,19 +51,21 @@
                     </div>
                   </div>
                   <div class="d-flex flex-column m-2">
-                    <select class="form-select" aria-label="@messages.at("storage.filter.type.label")" id="storage-filter-type" name="idContainerType">
-                      <option selected>@messages.at("storage.filter.type.label")</option>
-                      <option value="1">One</option>
-                      <option value="2">Two</option>
-                      <option value="3">Three</option>
+                    <label class="visually-hidden" for="storage-filter-type">@messages.at("storage.filter.type.label")</label>
+                    <select class="form-select" id="storage-filter-type" name="idContainerType">
+                      <option value="" selected>@messages.at("storage.filter.type.label")</option>
+                      @for(containerType <- containerTypes) {
+                        <option value="@containerType.getId">@containerType.getName</option>
+                      }
                     </select>
                   </div>
                   <div class="d-flex flex-column m-2">
-                    <select class="form-select" aria-label="@messages.at("storage.filter.size.label")" id="storage-filter-size" name="idLockerSize">
-                      <option selected>@messages.at("storage.filter.size.label")</option>
-                      <option value="1">One</option>
-                      <option value="2">Two</option>
-                      <option value="3">Three</option>
+                    <label class="visually-hidden" for="storage-filter-size">@messages.at("storage.filter.size.label")</label>
+                    <select class="form-select" id="storage-filter-size" name="idLockerSize">
+                      <option value="" selected>@messages.at("storage.filter.size.label")</option>
+                      @for(lockerSize <- lockerSizes) {
+                        <option value="@lockerSize.getId">@lockerSize.getName</option>
+                      }
                     </select>
                   </div>
                 </div>
@@ -72,7 +73,7 @@
               </form>
 
               <div class="d-flex flex-column align-items-start">
-                <button id="new-container-button" type="button" class="btn btn-secondary mb-1" onclick="showContainerForm()">@messages.at("storage.newContainer.label")</button>
+                <button id="new-container-button" type="button" class="btn btn-secondary mb-1" disabled>@messages.at("storage.newContainer.label")</button>
                 @unusedContainerTypesWidget(account, unusedContainerTypes)
                 @unusedLockerSizesWidget(account, unusedLockerSizes)
               </div>
@@ -89,76 +90,5 @@
 
     <div id="modal-container"></div>
 
-    <script>
-            function loadContainers() {
-              storageJSRoutes.controllers.storage.StorageController.containers().ajax({
-                async: true,
-                method: "POST",
-                data: $("#storage-filter-form").serialize(),
-                success: function (data) {
-                  $("#containers").html(data);
-                }
-              });
-            }
-
-            function showContainerForm() {
-              storageJSRoutes.controllers.storage.StorageController.containerForm().ajax({
-                async: true,
-                method: "GET",
-                data: $("#storage-filter-form").serialize(),
-                success: function (data) {
-                  alert(JSON.stringify(data));
-                },
-                error: function (data) {
-                  alert(JSON.stringify(data));
-                }
-              });
-            }
-
-            /** Handling WebStorage for filter elements. */
-            const CHECKED_VALUE = "checked";
-            const CHANGE_EVENT_KEY = "change";
-
-            const SHARED_CONTAINER_FILTER_KEY = "storage.sharedContainerFilter";
-            let sharedContainerCheckbox = $("storage-filter-shared");
-
-            let sharedContainerCheckedValue = JSON.parse(localStorage.getItem(SHARED_CONTAINER_FILTER_KEY));
-            if (sharedContainerCheckedValue === null || sharedContainerCheckedValue) {
-              sharedContainerCheckbox.attr(CHECKED_VALUE, CHECKED_VALUE);
-            } else {
-              sharedContainerCheckbox.removeAttr(CHECKED_VALUE);
-            }
-
-            sharedContainerCheckbox.change(function (event) {
-              localStorage.setItem(SHARED_CONTAINER_FILTER_KEY,
-                      JSON.stringify(event.target.checked));
-              loadContainers();
-            });
-
-            const PRIVATE_CONTAINER_FILTER_KEY = "storage.privateContainerFilter";
-            let privateContainerCheckbox = $("#storage-filter-private");
-
-            let privateContainerCheckboxValue = JSON.parse(localStorage.getItem(PRIVATE_CONTAINER_FILTER_KEY));
-            if (privateContainerCheckboxValue === null || privateContainerCheckboxValue) {
-              privateContainerCheckbox.attr(CHECKED_VALUE, CHECKED_VALUE);
-            } else {
-              privateContainerCheckbox.removeAttr(CHECKED_VALUE);
-            }
-
-            privateContainerCheckbox.change(function (event) {
-              localStorage.setItem(PRIVATE_CONTAINER_FILTER_KEY,
-                      JSON.stringify(event.target.checked));
-              loadContainers();
-            });
-
-            let containerTypeSelect = $("#storage-filter-type");
-            containerTypeSelect.change(function (event) {
-                loadContainers();
-            })
-
-            $(document).ready(function() {
-              loadContainers();
-            });
-    </script>
   </div>
 }

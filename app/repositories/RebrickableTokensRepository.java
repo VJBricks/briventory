@@ -5,7 +5,11 @@ import jooq.tables.records.RebrickableTokensRecord;
 import models.Account;
 import models.RebrickableTokens;
 import org.jooq.DSLContext;
-import orm.*;
+import orm.Action;
+import orm.DeleteRecordAction;
+import orm.OptionalModelLoader;
+import orm.PersistAction1;
+import orm.Repository;
 
 import javax.inject.Inject;
 import javax.inject.Singleton;
@@ -13,7 +17,6 @@ import java.util.Collections;
 import java.util.Optional;
 
 import static jooq.Tables.REBRICKABLE_TOKENS;
-import static models.RebrickableTokens.REBRICKABLE_TOKENS_MAPPER;
 
 /**
  * The {@code RebrickableTokensRepository} handler the Rebrickable tokens, needed to sync an inventory from
@@ -76,7 +79,7 @@ public final class RebrickableTokensRepository extends Repository<RebrickableTok
    * @return an {@link Optional} instance, containing the existing {@link RebrickableTokens}.
    */
   private Optional<RebrickableTokens> findByAccount(final DSLContext dslContext, final Account account) {
-    return fetchOptional(REBRICKABLE_TOKENS_MAPPER,
+    return fetchOptional(RebrickableTokens.REBRICKABLE_TOKENS_MAPPER,
                          dslContext,
                          ctx -> ctx.selectFrom(REBRICKABLE_TOKENS)
                                    .where(REBRICKABLE_TOKENS.ID_ACCOUNT.eq(account.getId())));

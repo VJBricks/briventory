@@ -1,15 +1,26 @@
 package models;
 
 import at.favre.lib.crypto.bcrypt.BCrypt;
+import ch.varani.vorm.Id;
 import jooq.tables.records.AccountRecord;
 import org.apache.commons.validator.routines.EmailValidator;
 import org.jooq.DSLContext;
-import orm.*;
+import orm.Action;
+import orm.Mapper;
+import orm.Model;
+import orm.ModelActions;
+import orm.OptionalModelLoader;
+import orm.RecordLoader;
+import orm.RepositoriesHandler;
 import orm.models.DeletableModel;
 import orm.models.PersistableModel1;
 import orm.models.ValidatableModel;
 import play.data.validation.ValidationError;
-import repositories.*;
+import repositories.AccountsRepository;
+import repositories.BrickLinkTokensRepository;
+import repositories.BrickSetTokensRepository;
+import repositories.ColorsSourcesRepository;
+import repositories.RebrickableTokensRepository;
 
 import java.util.LinkedList;
 import java.util.List;
@@ -185,12 +196,22 @@ public final class Account
   /** {@inheritDoc} */
   @Override
   public boolean equals(final Object obj) {
-    if (obj == null) return false;
-    if (!getClass().equals(obj.getClass())) return false;
+    if (obj == null) {
+      return false;
+    }
+    if (!getClass().equals(obj.getClass())) {
+      return false;
+    }
     final var account = (Account) obj;
-    if (id == null && account.id != null) return false;
-    if (id != null && account.id == null) return false;
-    if (id != null) return id.equals(account.id);
+    if (id == null && account.id != null) {
+      return false;
+    }
+    if (id != null && account.id == null) {
+      return false;
+    }
+    if (id != null) {
+      return id.equals(account.id);
+    }
     return firstname.equals(account.firstname) &&
            lastname.equals(account.lastname) &&
            email.equals(account.email);
@@ -222,7 +243,9 @@ public final class Account
 
   /** {@inheritDoc} */
   @Override
-  public void refresh1(final AccountRecord accountRecord) { id = accountRecord.getId(); }
+  public void refresh1(final AccountRecord accountRecord) {
+    id = accountRecord.getId();
+  }
 
   /** {@inheritDoc} */
   @Override
@@ -233,13 +256,17 @@ public final class Account
                  .setEmail(email)
                  .setIdColorSource(colorsSourceLazyLoader.getKey())
                  .setPassword(password);
-    if (id != null) accountRecord.setId(id);
+    if (id != null) {
+      accountRecord.setId(id);
+    }
     return accountRecord;
   }
 
   /** {@inheritDoc} */
   @Override
-  public AccountRecord createDeletionRecord(final DSLContext dslContext) { return createRecord1(dslContext); }
+  public AccountRecord createDeletionRecord(final DSLContext dslContext) {
+    return createRecord1(dslContext);
+  }
 
   // *******************************************************************************************************************
   // IValidatableModel Overrides
@@ -249,16 +276,21 @@ public final class Account
   @Override
   public List<ValidationError> validate(final DSLContext dslContext) {
     List<ValidationError> errors = new LinkedList<>();
-    if (firstname == null || firstname.isBlank())
+    if (firstname == null || firstname.isBlank()) {
       errors.add(new ValidationError("firstname", "account.error.firstname.empty"));
-    if (lastname == null || lastname.isBlank())
+    }
+    if (lastname == null || lastname.isBlank()) {
       errors.add(new ValidationError("lastname", "account.error.lastname.empty"));
-    if (password == null || password.isBlank())
+    }
+    if (password == null || password.isBlank()) {
       errors.add(new ValidationError("password", "account.error.password.empty"));
-    if (email == null || email.isBlank())
+    }
+    if (email == null || email.isBlank()) {
       errors.add(new ValidationError("email", "account.error.email.empty"));
-    if (!EmailValidator.getInstance().isValid(email))
+    }
+    if (!EmailValidator.getInstance().isValid(email)) {
       errors.add(new ValidationError("email", "account.error.email.invalid"));
+    }
     return errors;
   }
 
@@ -279,7 +311,9 @@ public final class Account
   }
 
   /** @return the identifier. */
-  public Long getId() { return id; }
+  public Long getId() {
+    return id;
+  }
 
   /**
    * Sets the {@link ColorsSource}.
@@ -301,18 +335,24 @@ public final class Account
    * @return this instance.
    */
   public Account setColorSource(final ColorsSource colorSource) {
-    colorsSourceLazyLoader.setKey(colorSource.getId());
+    colorsSourceLazyLoader.setKey(Id.valueOf(colorSource.getId()));
     colorsSourceLazyLoader.setValue(Optional.ofNullable(colorSource));
     return this;
   }
 
   /** @return the identifier of the {@link ColorsSource}. */
-  public Long getIdColorSource() { return colorsSourceLazyLoader.getKey(); }
-
-  /** @return the {@link ColorsSource} instance. */
-  public Optional<ColorsSource> getColorsSource() {
-    return colorsSourceLazyLoader.getValue();
+  public Long getIdColorSource() {
+    return colorsSourceLazyLoader.getKey();
   }
+
+  /**
+   * @return the {@link ColorsSource} of this account, empty if it has none (a loader without key, as for a new
+   * account, gives {@code null}, which the getters of this class never return).
+   */
+  public Optional<ColorsSource> getColorsSource() {
+    return Objects.requireNonNullElse(colorsSourceLazyLoader.getValue(), Optional.empty());
+  }
+
 
   /**
    * Sets the first name.
@@ -327,7 +367,9 @@ public final class Account
   }
 
   /** @return the first name. */
-  public String getFirstname() { return firstname; }
+  public String getFirstname() {
+    return firstname;
+  }
 
   /**
    * Sets the last name.
@@ -342,7 +384,9 @@ public final class Account
   }
 
   /** @return the last name. */
-  public String getLastname() { return lastname; }
+  public String getLastname() {
+    return lastname;
+  }
 
   /**
    * Sets the e-mail address.
@@ -357,7 +401,9 @@ public final class Account
   }
 
   /** @return the e-mail address. */
-  public String getEmail() { return email; }
+  public String getEmail() {
+    return email;
+  }
 
   /**
    * Sets the hashed password.
@@ -380,13 +426,16 @@ public final class Account
    * @return this {@link Account}.
    */
   public Account setClearPassword(final String clearPassword) {
-    if (clearPassword != null && !clearPassword.isBlank())
+    if (clearPassword != null && !clearPassword.isBlank()) {
       setPassword(BCrypt.withDefaults().hashToString(BCRYPT_COST, clearPassword.toCharArray()));
+    }
     return this;
   }
 
   /** @return the hashed password. */
-  public String getPassword() { return password; }
+  public String getPassword() {
+    return password;
+  }
 
   // *******************************************************************************************************************
   // Locked Uses Matter
@@ -394,16 +443,16 @@ public final class Account
 
   /** @return {@code true} if this user is locked, otherwise {@code false}. */
   public boolean isLocked() {
-    final var isLocked = isLockedLoader.getValue();
-    if (isLocked != null) return isLocked;
-    return false;
+    return Boolean.TRUE.equals(isLockedLoader.getValue());
   }
 
   /**
    * @return an {@link Optional} instance to determine if the value has been fetch ({@code true} or {@code false}) or is
    * not present if it has not been fetch.
    */
-  public Optional<Boolean> isLockedOptional() { return Optional.ofNullable(isLockedLoader.getValue()); }
+  public Optional<Boolean> isLockedOptional() {
+    return Optional.ofNullable(isLockedLoader.getValue());
+  }
 
   /**
    * Sets the locked status for this account.
@@ -423,9 +472,7 @@ public final class Account
 
   /** @return {@code true} if this user is an administrator, otherwise {@code false}. */
   public boolean isAdministrator() {
-    final var isAdministrator = administratorLoader.getValue();
-    if (isAdministrator != null) return isAdministrator;
-    return false;
+    return Boolean.TRUE.equals(administratorLoader.getValue());
   }
 
   /**
@@ -453,7 +500,9 @@ public final class Account
   // *******************************************************************************************************************
 
   /** @return the {@link Optional} instance, containing the {@link BrickLinkTokens}. */
-  public Optional<BrickLinkTokens> getBrickLinkTokens() { return brickLinkTokensLoader.getValue(); }
+  public Optional<BrickLinkTokens> getBrickLinkTokens() {
+    return Objects.requireNonNullElse(brickLinkTokensLoader.getValue(), Optional.empty());
+  }
 
   /**
    * Sets the {@link BrickLinkTokens}.
@@ -474,7 +523,9 @@ public final class Account
   // *******************************************************************************************************************
 
   /** @return the {@link Optional} instance, containing the {@link BrickSetTokens}. */
-  public Optional<BrickSetTokens> getBrickSetTokens() { return brickSetTokensLoader.getValue(); }
+  public Optional<BrickSetTokens> getBrickSetTokens() {
+    return Objects.requireNonNullElse(brickSetTokensLoader.getValue(), Optional.empty());
+  }
 
   /**
    * Sets the {@link BrickSetTokens}.
@@ -495,7 +546,9 @@ public final class Account
   // *******************************************************************************************************************
 
   /** @return the {@link Optional} instance, containing the {@link RebrickableTokens}. */
-  public Optional<RebrickableTokens> getRebrickableTokens() { return rebrickableTokensLoader.getValue(); }
+  public Optional<RebrickableTokens> getRebrickableTokens() {
+    return Objects.requireNonNullElse(rebrickableTokensLoader.getValue(), Optional.empty());
+  }
 
   /**
    * Sets the {@link RebrickableTokens}.

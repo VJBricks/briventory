@@ -4,15 +4,23 @@
 package jooq.tables.records;
 
 
-import jakarta.persistence.*;
-import jooq.tables.Locker;
-import org.jooq.Record1;
-import org.jooq.impl.UpdatableRecordImpl;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+import java.beans.ConstructorProperties;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import javax.annotation.processing.Generated;
-import java.beans.ConstructorProperties;
+
+import jooq.tables.Locker;
+
+import org.jooq.Record1;
+import org.jooq.impl.UpdatableRecordImpl;
 
 
 /**
@@ -32,12 +40,12 @@ import java.beans.ConstructorProperties;
 )
 public class LockerRecord extends UpdatableRecordImpl<LockerRecord> {
 
-    private static final long serialVersionUID = -1150401249;
+    private static final long serialVersionUID = 565981739;
 
     /**
      * Setter for <code>public.locker.id</code>.
      */
-    public LockerRecord setId(@Nullable Long value) {
+    public LockerRecord setId(Long value) {
         set(0, value);
         return this;
     }
@@ -47,8 +55,7 @@ public class LockerRecord extends UpdatableRecordImpl<LockerRecord> {
      */
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id")
-    @Nullable
+    @Column(name = "id", nullable = false)
     public Long getId() {
         return (Long) get(0);
     }
@@ -95,11 +102,11 @@ public class LockerRecord extends UpdatableRecordImpl<LockerRecord> {
      * Create a detached, initialised LockerRecord
      */
     @ConstructorProperties({ "id", "idLockerSize" })
-    public LockerRecord(@Nullable Long id, @Nullable Long idLockerSize) {
+    public LockerRecord(Long id, @Nullable Long idLockerSize) {
         super(Locker.LOCKER);
 
         setId(id);
         setIdLockerSize(idLockerSize);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

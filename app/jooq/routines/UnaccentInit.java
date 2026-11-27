@@ -4,14 +4,16 @@
 package jooq.routines;
 
 
+import javax.annotation.processing.Generated;
+
 import jooq.Public;
+
 import org.jooq.Field;
 import org.jooq.Parameter;
 import org.jooq.impl.AbstractRoutine;
+import org.jooq.impl.DSL;
 import org.jooq.impl.DefaultDataType;
 import org.jooq.impl.Internal;
-
-import javax.annotation.processing.Generated;
 
 
 
@@ -32,7 +34,7 @@ import javax.annotation.processing.Generated;
 @SuppressWarnings({ "all", "unchecked", "rawtypes", "this-escape" })
 public class UnaccentInit extends AbstractRoutine<Object> {
 
-    private static final long serialVersionUID = -462769184;
+    private static final long serialVersionUID = -1827661883;
 
     /**
      * @deprecated Unknown data type. If this is a qualified, user-defined type,
@@ -43,7 +45,7 @@ public class UnaccentInit extends AbstractRoutine<Object> {
      * configuration.
      */
     @Deprecated
-    public static final Parameter<Object> RETURN_VALUE = Internal.createParameter("RETURN_VALUE", DefaultDataType.getDefaultDataType("\"pg_catalog\".\"internal\""), false, false);
+    public static final Parameter<Object> RETURN_VALUE = Internal.createParameter("RETURN_VALUE", DefaultDataType.getDefaultDataType("\"pg_catalog\".\"internal\""), false);
 
     /**
      * @deprecated Unknown data type. If this is a qualified, user-defined type,
@@ -54,13 +56,13 @@ public class UnaccentInit extends AbstractRoutine<Object> {
      * configuration.
      */
     @Deprecated
-    public static final Parameter<Object> _1 = Internal.createParameter("_1", DefaultDataType.getDefaultDataType("\"pg_catalog\".\"internal\""), false, true);
+    public static final Parameter<Object> _1 = Internal.createParameter("_1", DefaultDataType.getDefaultDataType("\"pg_catalog\".\"internal\""), true);
 
     /**
      * Create a new routine call instance
      */
     public UnaccentInit() {
-        super("unaccent_init", Public.PUBLIC, DefaultDataType.getDefaultDataType("\"pg_catalog\".\"internal\""));
+        super("unaccent_init", Public.PUBLIC, DSL.comment(""), DefaultDataType.getDefaultDataType("\"pg_catalog\".\"internal\""));
 
         setReturnParameter(RETURN_VALUE);
         addInParameter(_1);
@@ -69,8 +71,9 @@ public class UnaccentInit extends AbstractRoutine<Object> {
     /**
      * Set the <code>_1</code> parameter IN value to the routine
      */
-    public void set__1(Object value) {
+    public UnaccentInit set__1(Object value) {
         setValue(_1, value);
+        return this;
     }
 
     /**

@@ -4,14 +4,14 @@
 package jooq;
 
 
+import javax.annotation.processing.Generated;
+
 import org.jooq.Domain;
 import org.jooq.Schema;
 import org.jooq.impl.DSL;
 import org.jooq.impl.Internal;
 import org.jooq.impl.LazySchema;
 import org.jooq.impl.SQLDataType;
-
-import javax.annotation.processing.Generated;
 
 
 /**
@@ -32,6 +32,7 @@ public class Domains {
     public static final Domain<Float> DOMAIN_ALPHA_COMPONENT = Internal.createDomain(
           schema()
         , DSL.name("domain_alpha_component")
+        , DSL.comment("")
         , SQLDataType.REAL
         , Internal.createCheck(null, null, "CHECK (((VALUE >= (0)::double precision) AND (VALUE <= (1)::double precision)))")
     );
@@ -42,6 +43,7 @@ public class Domains {
     public static final Domain<Short> DOMAIN_COLOR_COMPONENT = Internal.createDomain(
           schema()
         , DSL.name("domain_color_component")
+        , DSL.comment("")
         , SQLDataType.SMALLINT
         , Internal.createCheck(null, null, "CHECK (((VALUE >= 0) AND (VALUE <= 255)))")
     );
@@ -52,6 +54,7 @@ public class Domains {
     public static final Domain<Double> DOMAIN_DIMENSION = Internal.createDomain(
           schema()
         , DSL.name("domain_dimension")
+        , DSL.comment("")
         , SQLDataType.FLOAT
     );
 
@@ -61,6 +64,7 @@ public class Domains {
     public static final Domain<String> DOMAIN_EMAIL = Internal.createDomain(
           schema()
         , DSL.name("domain_email")
+        , DSL.comment("")
         , SQLDataType.VARCHAR(1024)
     );
 
@@ -70,6 +74,7 @@ public class Domains {
     public static final Domain<String> DOMAIN_FORMAT_STRING = Internal.createDomain(
           schema()
         , DSL.name("domain_format_string")
+        , DSL.comment("")
         , SQLDataType.VARCHAR(256)
     );
 
@@ -79,6 +84,7 @@ public class Domains {
     public static final Domain<String> DOMAIN_NAME = Internal.createDomain(
           schema()
         , DSL.name("domain_name")
+        , DSL.comment("")
         , SQLDataType.VARCHAR(1024)
     );
 
@@ -88,6 +94,7 @@ public class Domains {
     public static final Domain<String> DOMAIN_PASSWORD = Internal.createDomain(
           schema()
         , DSL.name("domain_password")
+        , DSL.comment("")
         , SQLDataType.VARCHAR(1024)
     );
 
@@ -97,6 +104,7 @@ public class Domains {
     public static final Domain<String> DOMAIN_REVISION = Internal.createDomain(
           schema()
         , DSL.name("domain_revision")
+        , DSL.comment("")
         , SQLDataType.VARCHAR(16)
     );
 
@@ -106,6 +114,7 @@ public class Domains {
     public static final Domain<String> DOMAIN_TOKEN = Internal.createDomain(
           schema()
         , DSL.name("domain_token")
+        , DSL.comment("")
         , SQLDataType.VARCHAR(64)
     );
 
@@ -115,6 +124,7 @@ public class Domains {
     public static final Domain<String> DOMAIN_URL = Internal.createDomain(
           schema()
         , DSL.name("domain_url")
+        , DSL.comment("")
         , SQLDataType.VARCHAR(4096)
     );
 
@@ -124,6 +134,7 @@ public class Domains {
     public static final Domain<String> DOMAIN_USERNAME = Internal.createDomain(
           schema()
         , DSL.name("domain_username")
+        , DSL.comment("")
         , SQLDataType.VARCHAR(1024)
     );
 

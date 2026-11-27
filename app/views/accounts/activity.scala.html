@@ -1,5 +1,5 @@
 @this(signedin: templates.signedin)
-@(account: Account)(implicit messages: play.i18n.Messages)
+@(account: Account)(implicit request: Http.Request, messages: play.i18n.Messages)
 
 @signedin(title = messages("account.activity.title"), account) {
 

@@ -1,0 +1,77 @@
+@use "tokens" as t;
+
+// The glass panels (DESIGN.md, section 4): translucent surfaces blurring the background, with a thin light border. The
+// Bootstrap components that hold content are panels by default; `.glass` makes any other element one.
+
+:root,
+[data-bs-theme="light"] {
+  --bv-glass-bg: rgba(255, 255, 255, 0.6);
+  --bv-glass-bg-strong: rgba(255, 255, 255, 0.85);
+  --bv-glass-border: rgba(255, 255, 255, 0.7);
+  --bv-glass-shadow: 0 0.5rem 2rem rgba(27, 42, 52, 0.12);
+}
+
+[data-bs-theme="dark"] {
+  --bv-glass-bg: rgba(22, 30, 40, 0.6);
+  --bv-glass-bg-strong: rgba(22, 30, 40, 0.88);
+  --bv-glass-border: rgba(255, 255, 255, 0.12);
+  --bv-glass-shadow: 0 0.5rem 2rem rgba(0, 0, 0, 0.45);
+}
+
+/// Turns an element into a glass panel.
+/// @param {String} $background the custom property of its background (strong for overlays read on any content)
+@mixin panel($background: --bv-glass-bg) {
+  background-color: var(#{$background});
+  border: 1px solid var(--bv-glass-border);
+  box-shadow: var(--bv-glass-shadow);
+  backdrop-filter: blur(t.$glass-blur) saturate(t.$glass-saturate);
+}
+
+.glass,
+.card,
+.accordion-item,
+.list-group-item {
+  @include panel;
+}
+
+.glass {
+  border-radius: t.$glass-radius;
+}
+
+.modal-content,
+.dropdown-menu,
+.offcanvas,
+.toast {
+  @include panel(--bv-glass-bg-strong);
+}
+
+.card {
+  --bs-card-cap-bg: transparent;
+  --bs-card-border-radius: #{t.$glass-radius};
+}
+
+.accordion {
+  --bs-accordion-bg: transparent;
+  --bs-accordion-btn-bg: transparent;
+  --bs-accordion-active-bg: var(--bv-glass-bg-strong);
+}
+
+.list-group {
+  --bs-list-group-bg: transparent;
+}
+
+// A browser or a user asking for less transparency gets opaque panels: the text keeps its contrast whatever the
+// background behind it.
+@media (prefers-reduced-transparency: reduce) {
+  .glass,
+  .card,
+  .accordion-item,
+  .list-group-item,
+  .modal-content,
+  .dropdown-menu,
+  .offcanvas,
+  .toast {
+    background-color: var(--bs-body-bg);
+    backdrop-filter: none;
+  }
+}

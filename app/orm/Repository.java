@@ -1,16 +1,27 @@
 package orm;
 
 import org.jooq.Record;
-import org.jooq.*;
 import org.jooq.lambda.function.Consumer0;
 import org.jooq.lambda.tuple.Tuple2;
-import orm.models.*;
+import orm.models.DeletableModel;
+import orm.models.PersistableModel;
+import orm.models.PersistableModel1;
+import orm.models.PersistableModel2;
+import orm.models.PersistableModel3;
+import orm.models.PersistableModel4;
+import orm.models.PersistableModel5;
+import orm.models.ValidatableModel;
 
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.BiFunction;
 import java.util.function.Function;
+import org.jooq.DSLContext;
+import org.jooq.Function3;
+import org.jooq.ResultQuery;
+import org.jooq.Select;
+import org.jooq.UpdatableRecord;
 
 /**
  * The {@code Repository} class is the base class for all repositories. In the GORM architecture, a repository is the
@@ -308,13 +319,15 @@ public abstract class Repository<M extends Model> {
       throw new PersistenceException(persistableModel.getClass());
     }
 
-    for (Action action : persistableModel.getPrePersistenceActions(dslContext))
+    for (Action action : persistableModel.getPrePersistenceActions(dslContext)) {
       action.perform(dslContext);
+    }
 
     persistenceConsumer.accept();
 
-    for (Action action : persistableModel.getPostPersistenceActions(dslContext))
+    for (Action action : persistableModel.getPostPersistenceActions(dslContext)) {
       action.perform(dslContext);
+    }
   }
 
   /**
@@ -365,7 +378,8 @@ public abstract class Repository<M extends Model> {
       P extends PersistableModel2<M, R1, R2> & ValidatableModel<V>> void persist(
       final DSLContext dslContext, final P persistableModel) {
 
-    persist((PersistableModel1<M, R1> & ValidatableModel<V>) persistableModel);
+    // The lower levels are written in the same transaction, through the same DSLContext.
+    persist(dslContext, (PersistableModel1<M, R1> & ValidatableModel<V>) persistableModel);
 
     final R2 r2 = persistableModel.createRecord2(dslContext);
     r2.merge();
@@ -407,7 +421,8 @@ public abstract class Repository<M extends Model> {
       R3 extends UpdatableRecord<R3>,
       P extends PersistableModel3<M, R1, R2, R3> & ValidatableModel<V>> void persist(
       final DSLContext dslContext, final P persistableModel) {
-    persist((PersistableModel2<M, R1, R2> & ValidatableModel<V>) persistableModel);
+    // The lower levels are written in the same transaction, through the same DSLContext.
+    persist(dslContext, (PersistableModel2<M, R1, R2> & ValidatableModel<V>) persistableModel);
     final R3 r3 = persistableModel.createRecord3(dslContext);
     r3.merge();
     persistableModel.refresh3(r3);
@@ -452,7 +467,8 @@ public abstract class Repository<M extends Model> {
       R4 extends UpdatableRecord<R4>,
       P extends PersistableModel4<M, R1, R2, R3, R4> & ValidatableModel<V>> void persist(
       final DSLContext dslContext, final P persistableModel) {
-    persist((PersistableModel3<M, R1, R2, R3> & ValidatableModel<V>) persistableModel);
+    // The lower levels are written in the same transaction, through the same DSLContext.
+    persist(dslContext, (PersistableModel3<M, R1, R2, R3> & ValidatableModel<V>) persistableModel);
     final R4 r4 = persistableModel.createRecord4(dslContext);
     r4.merge();
     persistableModel.refresh4(r4);
@@ -501,7 +517,8 @@ public abstract class Repository<M extends Model> {
       R5 extends UpdatableRecord<R5>,
       P extends PersistableModel5<M, R1, R2, R3, R4, R5> & ValidatableModel<V>> void persist(
       final DSLContext dslContext, final P persistableModel) {
-    persist((PersistableModel4<M, R1, R2, R3, R4> & ValidatableModel<V>) persistableModel);
+    // The lower levels are written in the same transaction, through the same DSLContext.
+    persist(dslContext, (PersistableModel4<M, R1, R2, R3, R4> & ValidatableModel<V>) persistableModel);
     final R5 r5 = persistableModel.createRecord5(dslContext);
     r5.merge();
     persistableModel.refresh5(r5);
@@ -536,11 +553,27 @@ public abstract class Repository<M extends Model> {
   // Deletion
   // *******************************************************************************************************************
 
+  /**
+   * Deletes the provided {@link D} in a transaction of its own (see {@link #delete(DSLContext, DeletableModel)}).
+   *
+   * @param deletableModel the {@link D} to delete.
+   * @param <V> the type of the errors instances, produced during the validation of the model.
+   * @param <R> the precise subtype of {@link UpdatableRecord}.
+   * @param <D> the precise subtype of {@link DeletableModel}.
+   */
   protected final <V, R extends UpdatableRecord<R>, D extends DeletableModel<M, V, R>> void deleteInTransaction(
       final D deletableModel) {
     persistenceContext.consumeInTransaction(dslContext -> delete(dslContext, deletableModel));
   }
 
+  /**
+   * Deletes all the provided {@link D} in a single transaction: the first refused deletion rolls back all of them.
+   *
+   * @param deletableModels the {@link List} of {@link D} to delete.
+   * @param <V> the type of the errors instances, produced during the validation of the models.
+   * @param <R> the precise subtype of {@link UpdatableRecord}.
+   * @param <D> the precise subtype of {@link DeletableModel}.
+   */
   protected final <V, R extends UpdatableRecord<R>, D extends DeletableModel<M, V, R>> void deleteAllInTransaction(
       final List<D> deletableModels) {
     persistenceContext.consumeInTransaction(
@@ -549,33 +582,50 @@ public abstract class Repository<M extends Model> {
   }
 
   /**
-   * Deletes the provided {@link List} of {@link D} instances, using a transaction.
+   * Deletes the provided {@link D} in the transaction of the given {@link DSLContext}: its deletion is validated, then
+   * its pre-deletion actions, its record and its post-deletion actions are performed.
    *
-   * @param dslContext the {@link DSLContext}.
+   * @param dslContext the {@link DSLContext} of the running transaction.
    * @param deletableModel the {@link D} to delete.
    * @param <V> the type of the errors instances, produced during the validation of the model.
    * @param <R> the precise subtype of {@link UpdatableRecord}.
    * @param <D> the precise subtype of {@link DeletableModel}.
    */
-  private <V, R extends UpdatableRecord<R>, D extends DeletableModel<M, V, R>> void delete(final DSLContext dslContext,
+  final <V, R extends UpdatableRecord<R>, D extends DeletableModel<M, V, R>> void delete(final DSLContext dslContext,
                                                                                            final D deletableModel) {
     final List<V> deletionErrors = deletableModel.validateForDeletion(dslContext);
     if (!deletionErrors.isEmpty()) {
       throw new DeletionException(deletableModel.getClass());
     }
 
-    for (ModelAction<M> modelAction : deletableModel.getPreDeletionActions(dslContext))
-      modelAction.perform(dslContext);
+    for (Action action : deletableModel.getPreDeletionActions(dslContext)) {
+      action.perform(dslContext);
+    }
 
     deletableModel.createDeletionRecord(dslContext).delete();
 
-    for (ModelAction<M> modelAction : deletableModel.getPostDeletionActions(dslContext))
-      modelAction.perform(dslContext);
+    for (Action action : deletableModel.getPostDeletionActions(dslContext)) {
+      action.perform(dslContext);
+    }
   }
   // *******************************************************************************************************************
   // Migration
   // *******************************************************************************************************************
 
+  /**
+   * Migrates a model to another one in a single transaction: the record of the former model is deleted, then the
+   * resulting model is persisted (for instance, a shared container that becomes private, keeping its identifier).
+   *
+   * @param recordToDelete the function producing the record of the former model, to delete.
+   * @param resultingModel the {@link T} to persist in place of the former model.
+   * @param <V> the type of the errors instances, produced during the validation of the resulting model.
+   * @param <RF2> the precise subtype of {@link UpdatableRecord} of the record to delete.
+   * @param <RT1> the first precise subtype of {@link UpdatableRecord} of the resulting model.
+   * @param <RT2> the second precise subtype of {@link UpdatableRecord} of the resulting model.
+   * @param <T> the precise type of the resulting model.
+   *
+   * @return the persisted resulting model.
+   */
   @SuppressWarnings("java:S119")
   protected final <V,
       RF2 extends UpdatableRecord<RF2>,
@@ -633,22 +683,6 @@ public abstract class Repository<M extends Model> {
   /**
    * Constructs an instance of {@link ModelLoader}.
    *
-   * @param fetcher the {@link BiFunction} that will be used to fetch.
-   * @param actionsCreator the {@link Function3} that will return a {@link List} of {@link Action} instances, that will
-   * be executed during the persistence process.
-   * @param <K> the type of the key.
-   *
-   * @return an instance of {@link ModelLoader}.
-   */
-  protected final <K> ModelLoader<K, M> createModelLoader(
-      final BiFunction<DSLContext, K, M> fetcher,
-      final Function3<DSLContext, K, M, List<Action>> actionsCreator) {
-    return new ModelLoader<>(persistenceContext, fetcher, actionsCreator);
-  }
-
-  /**
-   * Constructs an instance of {@link ModelLoader}.
-   *
    * @param key the key.
    * @param fetcher the {@link BiFunction} that will be used to fetch.
    * @param actionsCreator the {@link Function3} that will return a {@link List} of {@link Action} instances, that will
@@ -662,22 +696,6 @@ public abstract class Repository<M extends Model> {
       final BiFunction<DSLContext, K, M> fetcher,
       final Function3<DSLContext, K, M, List<Action>> actionsCreator) {
     return new ModelLoader<>(persistenceContext, key, fetcher, actionsCreator);
-  }
-
-  /**
-   * Constructs an instance of {@link OptionalModelLoader}.
-   *
-   * @param fetcher the {@link BiFunction} that will be used to fetch.
-   * @param <K> the type of the key.
-   * @param actionsCreator the {@link Function3} that will return a {@link List} of {@link Action} instances, that will
-   * be executed during the persistence process.
-   *
-   * @return an instance of {@link OptionalModelLoader}.
-   */
-  protected final <K> OptionalModelLoader<K, M> createOptionalModelLoader(
-      final BiFunction<DSLContext, K, Optional<M>> fetcher,
-      final Function3<DSLContext, K, Optional<M>, List<Action>> actionsCreator) {
-    return new OptionalModelLoader<>(persistenceContext, fetcher, actionsCreator);
   }
 
   /**

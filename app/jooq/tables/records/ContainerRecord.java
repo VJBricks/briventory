@@ -4,15 +4,23 @@
 package jooq.tables.records;
 
 
-import jakarta.persistence.*;
-import jooq.tables.Container;
-import org.jooq.Record1;
-import org.jooq.impl.UpdatableRecordImpl;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+import java.beans.ConstructorProperties;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import javax.annotation.processing.Generated;
-import java.beans.ConstructorProperties;
+
+import jooq.tables.Container;
+
+import org.jooq.Record1;
+import org.jooq.impl.UpdatableRecordImpl;
 
 
 /**
@@ -32,12 +40,12 @@ import java.beans.ConstructorProperties;
 )
 public class ContainerRecord extends UpdatableRecordImpl<ContainerRecord> {
 
-    private static final long serialVersionUID = -875044995;
+    private static final long serialVersionUID = -1550323771;
 
     /**
      * Setter for <code>public.container.id</code>.
      */
-    public ContainerRecord setId(@Nullable Long value) {
+    public ContainerRecord setId(Long value) {
         set(0, value);
         return this;
     }
@@ -47,8 +55,7 @@ public class ContainerRecord extends UpdatableRecordImpl<ContainerRecord> {
      */
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id")
-    @Nullable
+    @Column(name = "id", nullable = false)
     public Long getId() {
         return (Long) get(0);
     }
@@ -95,11 +102,11 @@ public class ContainerRecord extends UpdatableRecordImpl<ContainerRecord> {
      * Create a detached, initialised ContainerRecord
      */
     @ConstructorProperties({ "id", "idContainerType" })
-    public ContainerRecord(@Nullable Long id, @Nullable Long idContainerType) {
+    public ContainerRecord(Long id, @Nullable Long idContainerType) {
         super(Container.CONTAINER);
 
         setId(id);
         setIdContainerType(idContainerType);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

@@ -5,13 +5,13 @@ import controllers.auth.SessionHelper;
 import controllers.auth.SignedInAuthenticator;
 import models.Account;
 import models.Container;
+import play.data.Form;
 import play.data.FormFactory;
 import play.i18n.MessagesApi;
 import play.mvc.Controller;
 import play.mvc.Http;
 import play.mvc.Result;
 import play.mvc.Security;
-import play.routing.JavaScriptReverseRouter;
 import repositories.ContainerTypesRepository;
 import repositories.ContainersRepository;
 import repositories.LockerSizesRepository;
@@ -20,8 +20,11 @@ import javax.inject.Inject;
 import java.util.List;
 import java.util.Optional;
 
-import static play.mvc.Http.MimeTypes.JAVASCRIPT;
 
+/**
+ * The {@code StorageController} serves the storage pages of a signed-in account: its containers (private and shared),
+ * their lockers, and the container types and locker sizes they are built from.
+ */
 @Security.Authenticated(SignedInAuthenticator.class)
 public final class StorageController extends Controller {
 
@@ -85,40 +88,49 @@ public final class StorageController extends Controller {
   // *******************************************************************************************************************
 
   /**
-   * Provides the JavaScript routes in a JS object called {@code settingsJSRoutes}.
+   * Display the <em>storage</em> page, with the filter form and the container types and locker sizes (all of them,
+   * and the unused ones).
    *
    * @param request the {@link Http.Request}.
    *
-   * @return the {@code settingsJSRoutes} JS object.
+   * @return the {@link views.html.storage.storage} page, or the <em>forbidden</em> page if the account of the session
+   * cannot be found.
    */
-  public Result js(final Http.Request request) {
-    return ok(JavaScriptReverseRouter.create("storageJSRoutes", "jQuery.ajax", request.host(),
-                                             controllers.storage.routes.javascript.StorageController.containers()))
-        .as(JAVASCRIPT);
-  }
-
   public Result storage(final Http.Request request) {
     final Optional<Account> accountOptional = sessionHelper.retrieveAccount(request);
     if (accountOptional.isPresent()) {
       final var preferred = messagesApi.preferred(request);
       return ok(storage.render(accountOptional.get(),
                                formFactory.form(FilterForm.class),
-                               containerTypesRepository.getAll(),
+                               containerTypesRepository.findAll(),
                                containerTypesRepository.getUnused(),
-                               lockerSizesRepository.getAll(),
+                               lockerSizesRepository.findAll(),
                                lockerSizesRepository.getUnused(),
+                               request,
                                preferred));
     }
     return errorsController.forbidden(request);
   }
 
+  /**
+   * Returns the HTML fragment listing the containers matching the {@link FilterForm} submitted (called in AJAX by the
+   * storage page).
+   *
+   * @param request the {@link Http.Request}, holding the {@link FilterForm} data.
+   *
+   * @return the {@link views.html.storage.containers} fragment, a {@code 400 Bad Request} if the filters cannot be
+   * bound, or the <em>forbidden</em> page if the account of the session cannot be found.
+   */
   public Result containers(final Http.Request request) {
     final Optional<Account> accountOptional = sessionHelper.retrieveAccount(request);
     if (accountOptional.isPresent()) {
       final var preferred = messagesApi.preferred(request);
-      FilterForm filterForm = formFactory.form(FilterForm.class)
-                                         .bindFromRequest(request)
-                                         .get();
+      final Form<FilterForm> boundForm = formFactory.form(FilterForm.class).bindFromRequest(request);
+      // Filters that cannot be bound (e.g. an identifier that is not a number) are the client's error, not ours.
+      if (boundForm.hasErrors()) {
+        return badRequest();
+      }
+      final FilterForm filterForm = boundForm.get();
 
       final Account account = accountOptional.get();
       final List<Container> containers = containersRepository.findAll(account,
@@ -132,11 +144,21 @@ public final class StorageController extends Controller {
     return errorsController.forbidden(request);
   }
 
-  public Result lockerSizes(final Http.Request request) {
+  /**
+   * Will display the locker sizes. Not implemented yet.
+   *
+   * @return a {@code 501 Not Implemented} result.
+   */
+  public Result lockerSizes() {
     return status(Http.Status.NOT_IMPLEMENTED);
   }
 
-  public Result lockers(final Http.Request request) {
+  /**
+   * Will display the lockers. Not implemented yet.
+   *
+   * @return a {@code 501 Not Implemented} result.
+   */
+  public Result lockers() {
     return status(Http.Status.NOT_IMPLEMENTED);
   }
 

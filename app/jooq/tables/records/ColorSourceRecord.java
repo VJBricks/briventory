@@ -4,17 +4,24 @@
 package jooq.tables.records;
 
 
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
-import jooq.tables.ColorSource;
-import org.jooq.Record1;
-import org.jooq.impl.UpdatableRecordImpl;
+
+import java.beans.ConstructorProperties;
 
 import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
 import javax.annotation.processing.Generated;
-import java.beans.ConstructorProperties;
+
+import jooq.tables.ColorSource;
+
+import org.jooq.Record1;
+import org.jooq.impl.UpdatableRecordImpl;
 
 
 /**
@@ -34,12 +41,12 @@ import java.beans.ConstructorProperties;
 )
 public class ColorSourceRecord extends UpdatableRecordImpl<ColorSourceRecord> {
 
-    private static final long serialVersionUID = 583086400;
+    private static final long serialVersionUID = -1698175416;
 
     /**
      * Setter for <code>public.color_source.id</code>.
      */
-    public ColorSourceRecord setId(@Nullable Long value) {
+    public ColorSourceRecord setId(Long value) {
         set(0, value);
         return this;
     }
@@ -49,8 +56,7 @@ public class ColorSourceRecord extends UpdatableRecordImpl<ColorSourceRecord> {
      */
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id")
-    @Nullable
+    @Column(name = "id", nullable = false)
     public Long getId() {
         return (Long) get(0);
     }
@@ -118,12 +124,12 @@ public class ColorSourceRecord extends UpdatableRecordImpl<ColorSourceRecord> {
      * Create a detached, initialised ColorSourceRecord
      */
     @ConstructorProperties({ "id", "name", "url" })
-    public ColorSourceRecord(@Nullable Long id, @Nonnull String name, @Nonnull String url) {
+    public ColorSourceRecord(Long id, @Nonnull String name, @Nonnull String url) {
         super(ColorSource.COLOR_SOURCE);
 
         setId(id);
         setName(name);
         setUrl(url);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

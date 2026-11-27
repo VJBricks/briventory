@@ -1,0 +1,16 @@
+// The design tokens of Briventory (DESIGN.md, section 7): the brand colours, inspired by the classic brick colours,
+// and the parameters of the glass panels. Bootstrap and the components read them; no colour is written elsewhere.
+
+/// The brand colours.
+$brick-red: #c91a09;
+$brick-yellow: #f2cd37;
+$brick-blue: #0055bf;
+$brick-green: #237841;
+$brick-dark: #1b2a34;
+
+/// The blur and saturation of the backdrop of a glass panel.
+$glass-blur: 16px;
+$glass-saturate: 160%;
+
+/// The radius of the glass panels (cards, accordions, modals, menus).
+$glass-radius: 1rem;

@@ -1,5 +1,9 @@
 package controllers.storage;
 
+/**
+ * The {@code FilterForm} holds the filters of the storage page: which kinds of containers to list (shared, private),
+ * and optionally the container type and the locker size they must match.
+ */
 public class FilterForm {
   /** If {@code true}, shared containers should be included. */
   private boolean sharedContainers;

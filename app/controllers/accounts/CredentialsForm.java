@@ -71,19 +71,25 @@ public final class CredentialsForm implements ValidatableWithAccountsRepository<
     final Optional<Account> optionalAccount = accountsRepository.findById(idAccount);
     if (optionalAccount.isEmpty()) {
       l.add(new ValidationError(null, "account.settings.error.user.invalid"));
+    } else if (currentPassword == null || newPassword == null) {
+      // A field missing from the request: its required constraint reports it, nothing else can be checked.
+      return l;
     } else {
       final Account account = optionalAccount.get();
       final boolean passVerified = BCrypt.verifyer().verify(currentPassword.getBytes(),
                                                             account.getPassword().getBytes()).verified;
-      if (!passVerified)
+      if (!passVerified) {
         l.add(new ValidationError("currentPassword", "auth.signup.error.currentPassword.mismatch"));
+      }
 
       final var nbvcxz = nbvcxz(account.getFirstname(), account.getLastname(), account.getEmail());
-      if (nbvcxz.estimate(newPassword).getBasicScore() < Constraints.PASSWORD_MIN_STRENGTH)
+      if (nbvcxz.estimate(newPassword).getBasicScore() < Constraints.PASSWORD_MIN_STRENGTH) {
         l.add(new ValidationError("newPassword", "auth.signup.error.password.weak",
                                   Collections.singletonList(Constraints.PASSWORD_MIN_STRENGTH)));
-      if (!newPassword.equals(newPasswordRepeated))
+      }
+      if (!newPassword.equals(newPasswordRepeated)) {
         l.add(new ValidationError("newPasswordRepeated", "auth.signup.error.passwordRepetition.mismatch"));
+      }
 
       l.addAll(accountsRepository.validate(account));
     }
@@ -96,37 +102,51 @@ public final class CredentialsForm implements ValidatableWithAccountsRepository<
   // *******************************************************************************************************************
 
   /** @return the identifier of the account. */
-  public long getIdAccount() { return idAccount; }
+  public long getIdAccount() {
+    return idAccount;
+  }
 
   /**
    * Sets the identifier of the account.
    *
    * @param idAccount the identifier of the account.
    */
-  public void setIdAccount(final long idAccount) { this.idAccount = idAccount; }
+  public void setIdAccount(final long idAccount) {
+    this.idAccount = idAccount;
+  }
 
   /** @return the current password. */
-  public String getCurrentPassword() { return currentPassword; }
+  public String getCurrentPassword() {
+    return currentPassword;
+  }
 
   /**
    * Sets the current password.
    *
    * @param currentPassword the current password.
    */
-  public void setCurrentPassword(final String currentPassword) { this.currentPassword = currentPassword; }
+  public void setCurrentPassword(final String currentPassword) {
+    this.currentPassword = currentPassword;
+  }
 
   /** @return the new password. */
-  public String getNewPassword() { return newPassword; }
+  public String getNewPassword() {
+    return newPassword;
+  }
 
   /**
    * Sets the new password.
    *
    * @param newPassword the new password.
    */
-  public void setNewPassword(final String newPassword) { this.newPassword = newPassword; }
+  public void setNewPassword(final String newPassword) {
+    this.newPassword = newPassword;
+  }
 
   /** @return the new password, repeated. */
-  public String getNewPasswordRepeated() { return newPasswordRepeated; }
+  public String getNewPasswordRepeated() {
+    return newPasswordRepeated;
+  }
 
   /**
    * Sets the new password, repeated.
@@ -134,6 +154,8 @@ public final class CredentialsForm implements ValidatableWithAccountsRepository<
    * @param newPasswordRepeated the new password, repeated.
    */
   public void setNewPasswordRepeated(
-      final String newPasswordRepeated) { this.newPasswordRepeated = newPasswordRepeated; }
+      final String newPasswordRepeated) {
+    this.newPasswordRepeated = newPasswordRepeated;
+  }
 
 }

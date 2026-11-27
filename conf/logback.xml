@@ -24,6 +24,30 @@
         <appender-ref ref="STDOUT"/>
     </appender>
 
+    <!-- The security log (SECURITY.md): the lines of services.security.SecurityLogger only, in a file of their own,
+         rolled every day and kept 365 days (at most 1 GB), never mixed with the application log. -->
+    <appender name="SECURITY" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${application.home:-.}/logs/security.log</file>
+        <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+            <fileNamePattern>${application.home:-.}/logs/security.%d{yyyy-MM-dd}.log.gz</fileNamePattern>
+            <maxHistory>365</maxHistory>
+            <totalSizeCap>1GB</totalSizeCap>
+        </rollingPolicy>
+        <encoder>
+            <pattern>%date{ISO8601,UTC} %message%n</pattern>
+        </encoder>
+    </appender>
+
+    <appender name="ASYNCSECURITY" class="ch.qos.logback.classic.AsyncAppender">
+        <appender-ref ref="SECURITY"/>
+        <!-- Every line is kept: the queue never discards the INFO events of the audit trail. -->
+        <discardingThreshold>0</discardingThreshold>
+    </appender>
+
+    <logger name="security" level="INFO" additivity="false">
+        <appender-ref ref="ASYNCSECURITY"/>
+    </logger>
+
     <logger name="play" level="ERROR"/>
     <logger name="application" level="ERROR"/>
     <logger name="globalhandlers" level="ERROR"/>

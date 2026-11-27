@@ -8,13 +8,16 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotNull;
-import jooq.tables.ItemSubType;
-import org.jooq.Record2;
-import org.jooq.impl.UpdatableRecordImpl;
+
+import java.beans.ConstructorProperties;
 
 import javax.annotation.Nonnull;
 import javax.annotation.processing.Generated;
-import java.beans.ConstructorProperties;
+
+import jooq.tables.ItemSubType;
+
+import org.jooq.Record2;
+import org.jooq.impl.UpdatableRecordImpl;
 
 
 /**
@@ -34,7 +37,7 @@ import java.beans.ConstructorProperties;
 )
 public class ItemSubTypeRecord extends UpdatableRecordImpl<ItemSubTypeRecord> {
 
-    private static final long serialVersionUID = -1182442833;
+    private static final long serialVersionUID = -1148777595;
 
     /**
      * Setter for <code>public.item_sub_type.id_base_item_type</code>.
@@ -102,6 +105,6 @@ public class ItemSubTypeRecord extends UpdatableRecordImpl<ItemSubTypeRecord> {
 
         setIdBaseItemType(idBaseItemType);
         setIdSubItemType(idSubItemType);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

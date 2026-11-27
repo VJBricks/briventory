@@ -1,0 +1,25 @@
+// The styles of every page: Bootstrap with the colours of Briventory, Font Awesome, and the glass design (DESIGN.md).
+@use "../tokens" as t;
+
+@use "bootstrap/scss/bootstrap" with (
+  $primary: t.$brick-blue,
+  $success: t.$brick-green,
+  $warning: t.$brick-yellow,
+  $danger: t.$brick-red,
+  $dark: t.$brick-dark,
+  $enable-shadows: false,
+  $border-radius: 0.5rem,
+  $border-radius-lg: 0.75rem,
+  $font-family-sans-serif: (system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", Arial, sans-serif)
+);
+
+@use "@fortawesome/fontawesome-free/scss/variables" with ($font-path: "../lib/fontawesome/webfonts");
+@use "@fortawesome/fontawesome-free/scss/fontawesome";
+@use "@fortawesome/fontawesome-free/scss/solid";
+@use "@fortawesome/fontawesome-free/scss/regular";
+@use "@fortawesome/fontawesome-free/scss/brands";
+
+@use "../background";
+@use "../glass";
+@use "../layout";
+@use "../components";

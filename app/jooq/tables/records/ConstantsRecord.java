@@ -7,12 +7,15 @@ package jooq.tables.records;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
-import jooq.tables.Constants;
-import org.jooq.impl.TableRecordImpl;
+
+import java.beans.ConstructorProperties;
 
 import javax.annotation.Nullable;
 import javax.annotation.processing.Generated;
-import java.beans.ConstructorProperties;
+
+import jooq.tables.Constants;
+
+import org.jooq.impl.TableRecordImpl;
 
 
 /**
@@ -32,7 +35,7 @@ import java.beans.ConstructorProperties;
 )
 public class ConstantsRecord extends TableRecordImpl<ConstantsRecord> {
 
-    private static final long serialVersionUID = -953526586;
+    private static final long serialVersionUID = -919861348;
 
     /**
      * Setter for <code>public.constants.stud_to_mm_factor</code>. The factor to
@@ -112,6 +115,6 @@ public class ConstantsRecord extends TableRecordImpl<ConstantsRecord> {
         setStudToMmFactor(studToMmFactor);
         setCmToMmFactor(cmToMmFactor);
         setStudHeightMm(studHeightMm);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

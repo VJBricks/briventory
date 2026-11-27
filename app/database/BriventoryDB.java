@@ -15,10 +15,11 @@ import java.util.function.Function;
 
 /**
  * {@code BriventoryDB} is the entry point to perform database manipulations. This class is intends to be used in a
- * dependency injected environment.
+ * dependency injected environment. It is the persistence context of the former ORM ({@link PersistenceContext}) and of
+ * vORM ({@link ch.varani.vorm.PersistenceContext}), whose transaction and connection methods it shares.
  */
 @Singleton
-public final class BriventoryDB extends PersistenceContext {
+public final class BriventoryDB extends PersistenceContext implements ch.varani.vorm.PersistenceContext {
 
   // *******************************************************************************************************************
   // Attributes
@@ -46,7 +47,9 @@ public final class BriventoryDB extends PersistenceContext {
 
   /** {@inheritDoc} */
   @Override
-  protected SQLDialect getDialect() { return SQLDialect.POSTGRES; }
+  protected SQLDialect getDialect() {
+    return SQLDialect.POSTGRES;
+  }
 
   /** {@inheritDoc} */
   @Override
@@ -62,20 +65,20 @@ public final class BriventoryDB extends PersistenceContext {
 
   /** {@inheritDoc} */
   @Override
-  protected void consumeInTransaction(final Consumer<DSLContext> usingTransaction) {
+  public void consumeInTransaction(final Consumer<DSLContext> usingTransaction) {
     database.withTransaction((ConnectionRunnable) c -> usingTransaction.accept(DSL.using(c, getDialect())));
   }
 
   /** {@inheritDoc} */
   @Override
-  protected <T> T produceInConnection(final Function<DSLContext, T> usingConnection) {
+  public <T> T produceInConnection(final Function<DSLContext, T> usingConnection) {
     return database.withConnection(
         (ConnectionCallable<T>) c -> usingConnection.apply(DSL.using(c, getDialect())));
   }
 
   /** {@inheritDoc} */
   @Override
-  protected <T> T produceInTransaction(final Function<DSLContext, T> usingTransaction) {
+  public <T> T produceInTransaction(final Function<DSLContext, T> usingTransaction) {
     return database.withTransaction(
         (ConnectionCallable<T>) c -> usingTransaction.apply(DSL.using(c, getDialect())));
   }

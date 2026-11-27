@@ -4,9 +4,30 @@
 package jooq;
 
 
-import jooq.tables.*;
-
 import javax.annotation.processing.Generated;
+
+import jooq.tables.Account;
+import jooq.tables.Administrator;
+import jooq.tables.AllowedItemTypes;
+import jooq.tables.BricklinkTokens;
+import jooq.tables.BricksetTokens;
+import jooq.tables.Color;
+import jooq.tables.ColorInfo;
+import jooq.tables.ColorSource;
+import jooq.tables.Configuration;
+import jooq.tables.Constants;
+import jooq.tables.Container;
+import jooq.tables.ContainerComposition;
+import jooq.tables.ContainerType;
+import jooq.tables.ItemSubType;
+import jooq.tables.ItemType;
+import jooq.tables.LockedAccount;
+import jooq.tables.Locker;
+import jooq.tables.LockerSize;
+import jooq.tables.PrivateContainer;
+import jooq.tables.RebrickableTokens;
+import jooq.tables.Rgba;
+import jooq.tables.SharedContainer;
 
 
 /**

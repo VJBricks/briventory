@@ -53,10 +53,12 @@ public final class NameForm implements ValidatableWithAccountsRepository<List<Va
   @Override
   public List<ValidationError> validate(final AccountsRepository accountsRepository) {
     LinkedList<ValidationError> l = new LinkedList<>();
-    if (firstname.isBlank())
+    if (firstname.isBlank()) {
       l.add(new ValidationError("firstname", "error.required"));
-    if (lastname.isBlank())
+    }
+    if (lastname.isBlank()) {
       l.add(new ValidationError("lastname", "error.required"));
+    }
     return l;
   }
 
@@ -65,7 +67,9 @@ public final class NameForm implements ValidatableWithAccountsRepository<List<Va
   // *******************************************************************************************************************
 
   /** @return the first name. */
-  public String getFirstname() { return firstname; }
+  public String getFirstname() {
+    return firstname;
+  }
 
   /**
    * Sets the first name.
@@ -77,7 +81,9 @@ public final class NameForm implements ValidatableWithAccountsRepository<List<Va
   }
 
   /** @return the last name. */
-  public String getLastname() { return lastname; }
+  public String getLastname() {
+    return lastname;
+  }
 
   /**
    * Sets the last name.

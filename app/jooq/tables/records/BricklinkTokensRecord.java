@@ -10,15 +10,17 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
-import jooq.tables.BricklinkTokens;
-import org.jooq.Record1;
-import org.jooq.impl.UpdatableRecordImpl;
 
-import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
-import javax.annotation.processing.Generated;
 import java.beans.ConstructorProperties;
 import java.time.LocalDate;
+
+import javax.annotation.Nonnull;
+import javax.annotation.processing.Generated;
+
+import jooq.tables.BricklinkTokens;
+
+import org.jooq.Record1;
+import org.jooq.impl.UpdatableRecordImpl;
 
 
 /**
@@ -38,7 +40,7 @@ import java.time.LocalDate;
 )
 public class BricklinkTokensRecord extends UpdatableRecordImpl<BricklinkTokensRecord> {
 
-    private static final long serialVersionUID = 44675567;
+    private static final long serialVersionUID = -799890963;
 
     /**
      * Setter for <code>public.bricklink_tokens.id_account</code>.
@@ -138,7 +140,7 @@ public class BricklinkTokensRecord extends UpdatableRecordImpl<BricklinkTokensRe
     /**
      * Setter for <code>public.bricklink_tokens.valid_until</code>.
      */
-    public BricklinkTokensRecord setValidUntil(@Nullable LocalDate value) {
+    public BricklinkTokensRecord setValidUntil(LocalDate value) {
         set(5, value);
         return this;
     }
@@ -146,8 +148,7 @@ public class BricklinkTokensRecord extends UpdatableRecordImpl<BricklinkTokensRe
     /**
      * Getter for <code>public.bricklink_tokens.valid_until</code>.
      */
-    @Column(name = "valid_until")
-    @Nullable
+    @Column(name = "valid_until", nullable = false)
     public LocalDate getValidUntil() {
         return (LocalDate) get(5);
     }
@@ -177,7 +178,7 @@ public class BricklinkTokensRecord extends UpdatableRecordImpl<BricklinkTokensRe
      * Create a detached, initialised BricklinkTokensRecord
      */
     @ConstructorProperties({ "idAccount", "consumerKey", "consumerSecret", "tokenValue", "tokenSecret", "validUntil" })
-    public BricklinkTokensRecord(@Nonnull Long idAccount, @Nonnull String consumerKey, @Nonnull String consumerSecret, @Nonnull String tokenValue, @Nonnull String tokenSecret, @Nullable LocalDate validUntil) {
+    public BricklinkTokensRecord(@Nonnull Long idAccount, @Nonnull String consumerKey, @Nonnull String consumerSecret, @Nonnull String tokenValue, @Nonnull String tokenSecret, LocalDate validUntil) {
         super(BricklinkTokens.BRICKLINK_TOKENS);
 
         setIdAccount(idAccount);
@@ -186,6 +187,6 @@ public class BricklinkTokensRecord extends UpdatableRecordImpl<BricklinkTokensRe
         setTokenValue(tokenValue);
         setTokenSecret(tokenSecret);
         setValidUntil(validUntil);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

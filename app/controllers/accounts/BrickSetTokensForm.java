@@ -77,39 +77,55 @@ public final class BrickSetTokensForm implements Validatable<List<ValidationErro
   // *******************************************************************************************************************
 
   /** @return {@code true} if it the model does not exist, otherwise {@code false}. */
-  public boolean isNew() { return isNew; }
+  public boolean isNew() {
+    return isNew;
+  }
 
   /** Sets this form as a filled form. */
-  public void setAsFilled() { isNew = false; }
+  public void setAsFilled() {
+    isNew = false;
+  }
 
   /** @return the API key. */
-  public String getApiKey() { return apiKey; }
+  public String getApiKey() {
+    return apiKey;
+  }
 
   /**
    * Sets the API key.
    *
    * @param apiKey the API key.
    */
-  public void setApiKey(final String apiKey) { this.apiKey = apiKey; }
+  public void setApiKey(final String apiKey) {
+    this.apiKey = apiKey;
+  }
 
   /** @return the username. */
-  public String getUsername() { return username; }
+  public String getUsername() {
+    return username;
+  }
 
   /**
    * Sets the username.
    *
    * @param username the username.
    */
-  public void setUsername(final String username) { this.username = username; }
+  public void setUsername(final String username) {
+    this.username = username;
+  }
 
   /** @return the password. */
-  public String getPassword() { return password; }
+  public String getPassword() {
+    return password;
+  }
 
   /**
    * Sets the password.
    *
    * @param password the password.
    */
-  public void setPassword(final String password) { this.password = password; }
+  public void setPassword(final String password) {
+    this.password = password;
+  }
 
 }

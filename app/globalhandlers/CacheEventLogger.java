@@ -4,6 +4,10 @@ import org.ehcache.event.CacheEvent;
 import org.ehcache.event.CacheEventListener;
 import play.Logger;
 
+/**
+ * {@code CacheEventLogger} is an Ehcache listener logging, at the debug level, every event of the caches it is
+ * registered on (key, type of event, old and new values). It is declared in the Ehcache configuration.
+ */
 public final class CacheEventLogger implements CacheEventListener<Object, Object> {
 
   /** The {@link play.Logger.ALogger} to display what is happening. */

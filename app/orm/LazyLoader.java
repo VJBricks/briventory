@@ -5,6 +5,7 @@ import org.jooq.Function3;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.BiFunction;
 
 /**
@@ -92,8 +93,9 @@ public abstract class LazyLoader<K, V> {
    * @return a {@link List} of {@link Action} instances.
    */
   final List<Action> createActions(final DSLContext dslContext) {
-    if (isFetched() && hasChanged(dslContext))
+    if (isFetched() && hasChanged(dslContext)) {
       return actionsCreator.apply(dslContext, getKey(), getValue());
+    }
     return Collections.emptyList();
   }
 
@@ -102,10 +104,14 @@ public abstract class LazyLoader<K, V> {
   // *******************************************************************************************************************
 
   /** @return {@code true} if the data fetch has been performed, otherwise {@code false}. */
-  public final boolean isFetched() { return fetched; }
+  public final boolean isFetched() {
+    return fetched;
+  }
 
   /** @return the key. */
-  public final K getKey() { return key; }
+  public final K getKey() {
+    return key;
+  }
 
   /**
    * Sets the key.
@@ -130,7 +136,9 @@ public abstract class LazyLoader<K, V> {
    * @return the value.
    */
   public final V getValue(final DSLContext dslContext) {
-    if (key == null) return null;
+    if (key == null) {
+      return null;
+    }
     if (!fetched) {
       value = fetcher.apply(dslContext, key);
       fetched = true;
@@ -178,8 +186,10 @@ public abstract class LazyLoader<K, V> {
    * Otherwise, this method returns {@code true}.
    */
   public final boolean hasChanged(final DSLContext dslContext) {
-    if (!fetched) return false;
-    return !value.equals(fetchValue(dslContext));
+    if (!fetched) {
+      return false;
+    }
+    return !Objects.equals(value, fetchValue(dslContext));
   }
 
 }

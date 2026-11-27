@@ -9,6 +9,7 @@ import javax.inject.Inject;
 
 import static jooq.tables.Administrator.ADMINISTRATOR;
 
+/** The {@code AdministratorsRepository} handles the database actions on the table {@link jooq.tables.Administrator}. */
 public final class AdministratorsRepository extends Repository<Administrator> {
 
   /**
@@ -21,6 +22,13 @@ public final class AdministratorsRepository extends Repository<Administrator> {
     super(briventoryDB);
   }
 
+  /**
+   * Retrieves the {@link Administrator} matching the provided {@link Account}.
+   *
+   * @param account the {@link Account}, already persisted.
+   *
+   * @return the {@link Administrator}, or {@code null} if the account is not an administrator.
+   */
   public Administrator findByAccount(final Account account) {
     return fetchOne(Administrator.ADMINISTRATOR_MAPPER,
                     dslContext -> dslContext.selectFrom(ADMINISTRATOR)

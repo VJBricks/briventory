@@ -1,6 +1,5 @@
 @import controllers.accounts.{BrickLinkTokensForm, BrickSetTokensForm, CredentialsForm, EmailForm, NameForm, RebrickableTokensForm}
 @import play.data.Form
-@import views.html.helper.FieldConstructor
 
 @this(signedin: templates.signedin)
 @(account: Account,
@@ -11,15 +10,7 @@
         brickSetTokensForm: Form[BrickSetTokensForm],
         rebrickableTokensForm: Form[RebrickableTokensForm])(implicit request: Http.Request, messages: play.i18n.Messages)
 
-@implicitField = @{
-  FieldConstructor(templates.bootstrapFieldConstructor.f)
-}
-
-@signedin(title = messages("account.settings.title"),
-          account,
-          Nil,
-          Nil,
-          controllers.accounts.routes.AccountsController.settingsJs() :: Nil) {
+@signedin(title = messages("account.settings.title"), account) {
   <div class="container-fluid">
 
     <h2>@messages("account.settings.title")</h2>

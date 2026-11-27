@@ -28,43 +28,57 @@ public final class SignInForm implements Validatable<List<ValidationError>> {
   public List<ValidationError> validate() {
     LinkedList<ValidationError> l = new LinkedList<>();
 
-    if (email.trim().isEmpty())
+    if (email.trim().isEmpty()) {
       l.add(new ValidationError("email", "error.required"));
+    }
 
-    if (password.isBlank())
+    if (password.isBlank()) {
       l.add(new ValidationError("password", "error.required"));
+    }
 
     return l;
   }
 
   /** @return the e-mail address. */
-  public String getEmail() { return email; }
+  public String getEmail() {
+    return email;
+  }
 
   /**
    * Sets the e-mail address.
    *
    * @param email the e-mail address.
    */
-  public void setEmail(final String email) { this.email = email; }
+  public void setEmail(final String email) {
+    this.email = email;
+  }
 
   /** @return the password. */
-  public String getPassword() { return password; }
+  public String getPassword() {
+    return password;
+  }
 
   /**
    * Sets the password.
    *
    * @param password the password.
    */
-  public void setPassword(final String password) { this.password = password; }
+  public void setPassword(final String password) {
+    this.password = password;
+  }
 
   /** @return the redirect URL. */
-  public String getRedirectUrl() { return redirectUrl; }
+  public String getRedirectUrl() {
+    return redirectUrl;
+  }
 
   /**
    * Sets the redirect URL.
    *
    * @param redirectUrl the redirect URL.
    */
-  public void setRedirectUrl(final String redirectUrl) { this.redirectUrl = redirectUrl; }
+  public void setRedirectUrl(final String redirectUrl) {
+    this.redirectUrl = redirectUrl;
+  }
 
 }
