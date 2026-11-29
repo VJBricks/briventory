@@ -1,10 +1,7 @@
 package repositories;
 
-import ch.varani.vorm.Id;
 import database.BriventoryDB;
 import models.ContainerType;
-import orm.Action;
-import orm.ModelLoader;
 import play.data.validation.ValidationError;
 
 import javax.inject.Inject;
@@ -22,12 +19,6 @@ import static jooq.Tables.CONTAINER_TYPE;
 public final class ContainerTypesRepository extends ContainerTypesRepositoryBase {
 
   // *******************************************************************************************************************
-  // Attributes
-  // *******************************************************************************************************************
-  /** The persistence context, also the one of the former ORM, whose models load the types. */
-  private final BriventoryDB briventoryDB;
-
-  // *******************************************************************************************************************
   // Construction & Initialization
   // *******************************************************************************************************************
 
@@ -39,24 +30,6 @@ public final class ContainerTypesRepository extends ContainerTypesRepositoryBase
   @Inject
   public ContainerTypesRepository(final BriventoryDB briventoryDB) {
     super(briventoryDB);
-    this.briventoryDB = briventoryDB;
-  }
-
-  // *******************************************************************************************************************
-  // Lazy Loaders Creation
-  // *******************************************************************************************************************
-
-  /**
-   * Creates the loader of the type of a {@link models.Container}, a model of the former ORM: it reads the type by its
-   * identifier, and persists it with the container when it changed.
-   *
-   * @return the {@link ModelLoader} to lazy load a {@link ContainerType} instance.
-   */
-  public ModelLoader<Long, ContainerType> createModelLoader() {
-    return ModelLoader.of(briventoryDB,
-                          (dslContext, id) -> findById(dslContext, Id.of(id)).orElse(null),
-                          (dslContext, idContainer, containerType) -> List.of(
-                              Action.of(transaction -> persist(transaction, containerType))));
   }
 
   // *******************************************************************************************************************

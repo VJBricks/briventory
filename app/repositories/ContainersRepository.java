@@ -4,9 +4,7 @@ import database.BriventoryDB;
 import models.Account;
 import models.Container;
 import org.jooq.Condition;
-import org.jooq.Name;
 import org.jooq.impl.DSL;
-import orm.Repository;
 
 import javax.inject.Inject;
 import javax.inject.Singleton;
@@ -15,36 +13,22 @@ import java.util.List;
 import static jooq.Tables.CONTAINER;
 import static jooq.Tables.CONTAINER_COMPOSITION;
 import static jooq.Tables.LOCKER;
+import static jooq.Tables.PRIVATE_CONTAINER;
+import static jooq.Tables.SHARED_CONTAINER;
+import static org.jooq.impl.DSL.coalesce;
+import static org.jooq.impl.DSL.condition;
+import static org.jooq.impl.DSL.field;
+import static org.jooq.impl.DSL.inline;
 import static org.jooq.impl.DSL.noCondition;
 import static org.jooq.impl.DSL.selectOne;
 
 /**
- * The {@code ContainersRepository} handles the database actions common to every {@link Container}, private or shared:
- * the queries combine, with a {@code UNION ALL}, the ones of the {@link PrivateContainersRepository} and of the
- * {@link SharedContainersRepository}.
+ * The {@code ContainersRepository} is the repository of vORM of every {@link Container}, private or shared: its reads
+ * are polymorphic (the table {@code container} left joined with its children, each row giving the container of its
+ * kind), and it persists and deletes a container of either kind.
  */
 @Singleton
-public final class ContainersRepository extends Repository<Container> {
-
-  // *******************************************************************************************************************
-  // Constants
-  // *******************************************************************************************************************
-  /**
-   * The alias used in the {@link org.jooq.impl.DSL#multiset} sub-queries, when they concern lockers.
-   */
-  static final Name LOCKER_ALIAS = DSL.unquotedName("locker");
-
-  // *******************************************************************************************************************
-  // Attributes
-  // *******************************************************************************************************************
-  /**
-   * The injected instance of {@link PrivateContainersRepository}.
-   */
-  private final PrivateContainersRepository privateContainersRepository;
-  /**
-   * The injected instance of {@link SharedContainersRepository}.
-   */
-  private final SharedContainersRepository sharedContainersRepository;
+public final class ContainersRepository extends ContainersRepositoryBase {
 
   // *******************************************************************************************************************
   // Construction & Initialization
@@ -53,44 +37,35 @@ public final class ContainersRepository extends Repository<Container> {
   /**
    * Creates a new instance of {@link ContainersRepository}.
    *
-   * @param briventoryDB                the {@link BriventoryDB}.
-   * @param privateContainersRepository the {@link PrivateContainersRepository} instance.
-   * @param sharedContainersRepository  the {@link SharedContainersRepository} instance.
+   * @param briventoryDB             the {@link BriventoryDB}.
+   * @param containerTypesRepository the repository loading the types of the containers.
    */
   @Inject
   public ContainersRepository(final BriventoryDB briventoryDB,
-                              final PrivateContainersRepository privateContainersRepository,
-                              final SharedContainersRepository sharedContainersRepository) {
-    super(briventoryDB);
-    this.privateContainersRepository = privateContainersRepository;
-    this.sharedContainersRepository = sharedContainersRepository;
-  }
-
-  // *******************************************************************************************************************
-  // Deletion
-  // *******************************************************************************************************************
-  /**
-   * Deletes the provided {@link Container}, in a transaction.
-   *
-   * @param container the {@link Container} to delete.
-   */
-  public void delete(final Container container) {
-    super.deleteInTransaction(container);
+                              final ContainerTypesRepository containerTypesRepository) {
+    super(briventoryDB, containerTypesRepository);
   }
 
   // *******************************************************************************************************************
   // Containers retrieval
   // *******************************************************************************************************************
-  /** @return every {@link Container}, private and shared, without their lockers (they will be fetched lazily). */
-  public List<Container> getAll() {
-    return unionAll(privateContainersRepository::getPrivateContainersQuery,
-        sharedContainersRepository::getSharedContainersQuery);
+
+  /**
+   * Loads the lockers of containers, read without them.
+   *
+   * @param containers the containers.
+   * @param <C>        the kind of the containers.
+   *
+   * @return the containers, their lockers loaded.
+   */
+  static <C extends Container> List<C> withLockers(final List<C> containers) {
+    containers.forEach(Container::getLockers);
+    return containers;
   }
 
-  /** @return every {@link Container}, private and shared, with their lockers fetched by the same query. */
+  /** @return every {@link Container}, private and shared, with their lockers loaded. */
   public List<Container> getContainersWithLockers() {
-    return unionAll(privateContainersRepository::getPrivateContainersWithLockersQuery,
-        sharedContainersRepository::getSharedContainersWithLockersQuery);
+    return withLockers(findAll());
   }
 
   /**
@@ -112,7 +87,7 @@ public final class ContainersRepository extends Repository<Container> {
   }
 
   /**
-   * Searches the containers matching the provided filters, each container once, with or without lockers.
+   * Searches the containers matching the provided filters, each container once, without their lockers.
    *
    * @param account the {@link Account} whose private containers are searched.
    * @param alsoSharedContainers {@code true} to include the shared containers, otherwise {@code false}.
@@ -129,15 +104,14 @@ public final class ContainersRepository extends Repository<Container> {
                                  final boolean alsoPrivateContainers,
                                  final Long idContainerType,
                                  final Long idLockerSize) {
-    return unionAll(dslContext -> privateContainersRepository.getPrivateContainersQuery(dslContext,
-            account,
-            alsoPrivateContainers,
-            idContainerType,
-            idLockerSize),
-        dslContext -> sharedContainersRepository.getSharedContainersQuery(dslContext,
-            alsoSharedContainers,
-            idContainerType,
-            idLockerSize));
+    final Condition privateOnes = PRIVATE_CONTAINER.ID_ACCOUNT.eq(account.getId())
+                                                              .and(condition(inline(alsoPrivateContainers)));
+    final Condition sharedOnes = SHARED_CONTAINER.ID_CONTAINER.isNotNull()
+                                                              .and(condition(inline(alsoSharedContainers)));
+    return findAll(privateOnes.or(sharedOnes)
+                              .and(condition(coalesce(field(CONTAINER.ID_CONTAINER_TYPE.eq(idContainerType)),
+                                                      inline(true))))
+                              .and(holdsLockerOfSize(idLockerSize)));
   }
 
 }

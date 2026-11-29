@@ -2,7 +2,6 @@ package orm;
 
 import org.jooq.Record;
 import org.jooq.lambda.function.Consumer0;
-import org.jooq.lambda.tuple.Tuple2;
 import orm.models.DeletableModel;
 import orm.models.PersistableModel;
 import orm.models.PersistableModel1;
@@ -12,7 +11,6 @@ import orm.models.PersistableModel4;
 import orm.models.PersistableModel5;
 import orm.models.ValidatableModel;
 
-import java.util.LinkedList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.BiFunction;
@@ -99,50 +97,6 @@ public abstract class Repository<M extends Model> {
       final Function<DSLContext, ResultQuery<R>> query) {
     ResultQuery<R> resultQuery = query.apply(dslContext);
     return resultQuery.fetch(factory::map);
-  }
-
-  /**
-   * Fetches data from the database and returns the result as a {@link List} of instances corresponding to the type
-   * {@link M}.
-   *
-   * @param query the query that will be executed into the database.
-   * @param <R> the specific implementation, extending {@link Record}.
-   * @param <F> the specific implementation, extending {@link Mapper}.
-   *
-   * @return a {@link List} of {@link M} instances.
-   */
-  protected final <R extends Record, F extends Mapper<R, M>> List<M> fetch(
-      final Function<DSLContext, Tuple2<F, ResultQuery<R>>> query) {
-    return persistenceContext.produceInConnection(dslContext -> {
-      final Tuple2<F, ResultQuery<R>> result = query.apply(dslContext);
-      return result.v2.fetch(result.v1::map);
-    });
-  }
-
-  /**
-   * Fetches all the queries provided and returns a {@link List}, containing all instances.
-   *
-   * @param queries the queries that will be executed into the database.
-   *
-   * @return a {@link List} of {@link M} instances.
-   */
-  @SafeVarargs
-  @SuppressWarnings({"varargs", "unchecked"})
-  protected final List<M> unionAll(
-      final Function<DSLContext,
-          Tuple2<? extends Mapper<? extends Record, ? extends M>,
-              ? extends ResultQuery<? extends Record>>>... queries) {
-    return persistenceContext.produceInTransaction(dslContext -> {
-      final List<M> models = new LinkedList<>();
-
-      for (var query : queries) {
-        final Tuple2<Mapper<Record, M>, ResultQuery<Record>> result =
-            (Tuple2<Mapper<Record, M>, ResultQuery<Record>>) query.apply(dslContext);
-        models.addAll(result.v2.fetch(result.v1::map));
-      }
-
-      return models;
-    });
   }
 
   /**
@@ -387,25 +341,6 @@ public abstract class Repository<M extends Model> {
   }
 
   /**
-   * Persists the {@link PersistableModel1} provided.
-   *
-   * @param persistableModel the {@link PersistableModel1} to persist.
-   * @param <V> the type of the validation errors.
-   * @param <R1> the precise subtype of the first {@link UpdatableRecord}.
-   * @param <R2> the precise subtype of the second {@link UpdatableRecord}.
-   * @param <P> the precise subtype that is a {@link orm.models.PersistableModel} and, also, a
-   * {@link ValidatableModel}.
-   */
-  protected final <V, R1 extends UpdatableRecord<R1>,
-      R2 extends UpdatableRecord<R2>,
-      P extends PersistableModel2<M, R1, R2> & ValidatableModel<V>> void persist(
-      final P persistableModel) {
-    persistenceContext.consumeInTransaction(dslContext ->
-                                                executePersistenceProcess(dslContext, persistableModel,
-                                                                          () -> persist(dslContext, persistableModel)));
-  }
-
-  /**
    * Stores the {@link P} into the database.
    *
    * @param dslContext the {@link DSLContext}.
@@ -608,39 +543,6 @@ public abstract class Repository<M extends Model> {
       action.perform(dslContext);
     }
   }
-  // *******************************************************************************************************************
-  // Migration
-  // *******************************************************************************************************************
-
-  /**
-   * Migrates a model to another one in a single transaction: the record of the former model is deleted, then the
-   * resulting model is persisted (for instance, a shared container that becomes private, keeping its identifier).
-   *
-   * @param recordToDelete the function producing the record of the former model, to delete.
-   * @param resultingModel the {@link T} to persist in place of the former model.
-   * @param <V> the type of the errors instances, produced during the validation of the resulting model.
-   * @param <RF2> the precise subtype of {@link UpdatableRecord} of the record to delete.
-   * @param <RT1> the first precise subtype of {@link UpdatableRecord} of the resulting model.
-   * @param <RT2> the second precise subtype of {@link UpdatableRecord} of the resulting model.
-   * @param <T> the precise type of the resulting model.
-   *
-   * @return the persisted resulting model.
-   */
-  @SuppressWarnings("java:S119")
-  protected final <V,
-      RF2 extends UpdatableRecord<RF2>,
-      RT1 extends UpdatableRecord<RT1>,
-      RT2 extends UpdatableRecord<RT2>,
-      T extends PersistableModel2<M, RT1, RT2> & ValidatableModel<V>> T migrate(
-      final Function<DSLContext, RF2> recordToDelete, final T resultingModel) {
-    return persistenceContext.produceInTransaction(dslContext -> {
-      final RF2 toDelete = recordToDelete.apply(dslContext);
-      toDelete.delete();
-      persist(dslContext, resultingModel);
-      return resultingModel;
-    });
-  }
-
   // *******************************************************************************************************************
   // Validation
   // *******************************************************************************************************************

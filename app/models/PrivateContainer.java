@@ -1,33 +1,35 @@
 package models;
 
-import jooq.tables.records.ContainerRecord;
-import jooq.tables.records.PrivateContainerRecord;
-import org.jooq.DSLContext;
-import orm.models.PersistableModel2;
-import play.data.validation.ValidationError;
+import ch.varani.vorm.Column;
+import ch.varani.vorm.Entity;
+import ch.varani.vorm.Extends;
+import repositories.PrivateContainersRepository;
 
-import java.util.Collections;
 import java.util.List;
-
-import static jooq.Tables.PRIVATE_CONTAINER;
 
 /**
  * The {@code PrivateContainer} class is a {@link Container} owned by a single {@link Account}. It is stored in the
- * table {@code container}, and referenced by the table {@code private_container} that holds the owner.
+ * table {@code container}, and in the table {@code private_container}, a child of it, that holds the owner.
  */
-public final class PrivateContainer
-    extends Container
-    implements PersistableModel2<PrivateContainer, ContainerRecord, PrivateContainerRecord> {
+@Entity(value = jooq.tables.PrivateContainer.class, repository = PrivateContainersRepository.class)
+@Extends(Container.class)
+public final class PrivateContainer extends Container {
 
   // *******************************************************************************************************************
   // Attributes
   // *******************************************************************************************************************
   /** The identifier of the {@link Account}, owning this container. */
+  @Column
   private Long idAccount;
 
   // *******************************************************************************************************************
   // Construction & Initialization
   // *******************************************************************************************************************
+
+  /** Creates an empty private container, which the metamodel of vORM fills from the database. */
+  PrivateContainer() {
+    super();
+  }
 
   /**
    * Creates an existing {@link PrivateContainer}.
@@ -61,37 +63,18 @@ public final class PrivateContainer
    * @param account the {@link Account} that will own the container.
    */
   public PrivateContainer(final SharedContainer sharedContainer, final Account account) {
-    super(sharedContainer.getId(), sharedContainer.getContainerType());
+    super(sharedContainer);
     this.idAccount = account.getId();
-  }
-
-  // *******************************************************************************************************************
-  // PersistableModel1 Overrides
-  // *******************************************************************************************************************
-
-  @Override
-  public PrivateContainerRecord createRecord2(final DSLContext dslContext) {
-    final PrivateContainerRecord privateContainerRecord = dslContext.newRecord(PRIVATE_CONTAINER);
-    return privateContainerRecord.setIdContainer(getId())
-                                 .setIdAccount(idAccount);
-  }
-
-  @Override
-  public void refresh2(final PrivateContainerRecord privateContainerRecord) { /* Nothing to do */ }
-
-  // *******************************************************************************************************************
-  // ValidatableModel Overrides
-  // *******************************************************************************************************************
-
-  /** {@inheritDoc} */
-  @Override
-  public List<ValidationError> validate(final DSLContext dslContext) {
-    return Collections.emptyList();
   }
 
   // *******************************************************************************************************************
   // Getters & Setters
   // *******************************************************************************************************************
+
+  /** @return the identifier of the {@link Account} owning this container. */
+  public Long getIdAccount() {
+    return idAccount;
+  }
 
   /**
    * Sets the identifier of the {@link Account}, owning this container.

@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.io.Writer;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -55,19 +56,36 @@ public final class VormProcessor extends AbstractProcessor {
       return false;
     }
     final EntityAnalyser analyser = new EntityAnalyser(processingEnv);
+    final Map<TypeElement, EntityModel> models = new LinkedHashMap<>();
     for (final Element element : roundEnvironment.getElementsAnnotatedWith(Entity.class)) {
-      analyser.analyse((TypeElement) element).ifPresent(this::generate);
+      analyser.analyse((TypeElement) element).ifPresent(model -> models.put(model.entity(), model));
     }
+    models.values().stream().filter(model -> isComplete(model, models)).forEach(model -> generate(model, models));
     return true;
+  }
+
+  /**
+   * Tells whether the hierarchy of an entity is valid as a whole: its root, and every child of its root. The code of
+   * a hierarchy refers from the root to the children and back, so none of it is generated while one of them is
+   * invalid (its errors reported).
+   *
+   * @param model  the model of the entity.
+   * @param models the valid models of the round, by entity.
+   * @return {@code true} if the code of the entity can be generated.
+   */
+  private static boolean isComplete(final EntityModel model, final Map<TypeElement, EntityModel> models) {
+    final EntityModel root = model.isChild() ? models.get(model.parent()) : model;
+    return root != null && root.children().stream().allMatch(models::containsKey);
   }
 
   /**
    * Generates the sources of an entity, unless another entity has already declared its repository (Invariant 1: a
    * repository creates one model).
    *
-   * @param model the model of the entity.
+   * @param model  the model of the entity.
+   * @param models the valid models of the round, by entity: the parent or the children of the entity.
    */
-  private void generate(final EntityModel model) {
+  private void generate(final EntityModel model, final Map<TypeElement, EntityModel> models) {
     final String repository = model.repository().getQualifiedName().toString();
     final EntityModel previous = repositories.putIfAbsent(repository, model);
     if (previous != null) {
@@ -76,7 +94,7 @@ public final class VormProcessor extends AbstractProcessor {
                                  + ": a repository creates one entity", model.entity());
       return;
     }
-    final SourceWriter writer = new SourceWriter(model);
+    final SourceWriter writer = new SourceWriter(model, models);
     write(model.metamodel(), writer.metamodel(), model.entity());
     write(model.repositoryBase(), writer.repositoryBase(), model.entity());
     generated.add(model);

@@ -16,6 +16,7 @@ import java.net.URLClassLoader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -31,8 +32,12 @@ import static org.assertj.core.api.Assertions.assertThat;
  *
  * <p>The schema holds {@code widget} (an identity, columns of several types, a nullable column, defaults),
  * {@code pair} (a composite primary key), {@code label} (a primary key of type {@code text}), {@code gadget} (an
- * identity without default) and {@code journal} (no primary key). It needs the PostgreSQL of {@link TestDatabase}; the
- * schema is dropped at the end.
+ * identity without default) and {@code journal} (no primary key); for the inheritance groups and the references,
+ * {@code shape}, referring to {@code widget} ({@code NOT NULL}) and {@code gadget} (nullable), parent of the
+ * partition {@code circle}, {@code square} and of unconstrained children ({@code shape_tag}, and {@code loose}, not
+ * cascading), {@code vehicle}, parent of the disjunction {@code truck}, and {@code note}, parent of {@code memo} by a
+ * trigger that is not deferred (its stub function enforces nothing). It needs the PostgreSQL of {@link TestDatabase};
+ * the schema is dropped at the end.
  */
 @DisplayName("VormProcessor")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -48,14 +53,42 @@ class VormProcessorTest {
       create table %1$s.label (code text primary key, caption text not null);
       create table %1$s.gadget (id bigint generated always as identity primary key, label text not null);
       create table %1$s.journal (entry text);
+      create function %1$s.trgfunc_check_inheritance_group() returns trigger language plpgsql as
+          $$ begin return null; end $$;
+      create table %1$s.shape (id bigserial primary key, colour text not null,
+                               id_widget bigint not null references %1$s.widget (id),
+                               id_gadget bigint references %1$s.gadget (id));
+      create table %1$s.circle (id_shape bigint primary key references %1$s.shape (id) on delete cascade,
+                                radius integer not null);
+      create table %1$s.square (id_shape bigint primary key references %1$s.shape (id) on delete cascade,
+                                side integer not null);
+      create table %1$s.shape_tag (id_shape bigint primary key references %1$s.shape (id) on delete cascade);
+      create table %1$s.loose (id_shape bigint primary key references %1$s.shape (id));
+      create constraint trigger trg_inheritance_group_shape_kind after insert on %1$s.shape
+          deferrable initially deferred for each row
+          execute function %1$s.trgfunc_check_inheritance_group('partition', 'shape', 'id', 'circle:id_shape',
+                                                                 'square:id_shape');
+      create table %1$s.vehicle (id bigserial primary key, name text not null);
+      create table %1$s.truck (id_vehicle bigint primary key references %1$s.vehicle (id) on delete cascade,
+                               load integer not null);
+      create constraint trigger trg_inheritance_group_vehicle_variant after insert on %1$s.vehicle
+          deferrable initially deferred for each row
+          execute function %1$s.trgfunc_check_inheritance_group('disjunction', 'vehicle', 'id', 'truck:id_vehicle');
+      create table %1$s.note (id bigserial primary key);
+      create table %1$s.memo (id_note bigint primary key references %1$s.note (id) on delete cascade);
+      create constraint trigger trg_inheritance_group_note_kind after insert on %1$s.note for each row
+          execute function %1$s.trgfunc_check_inheritance_group('partition', 'note', 'id', 'memo:id_note');
       """;
 
   /** The imports of the entities of the tests. */
   private static final String IMPORTS = """
       import ch.varani.vorm.Column;
       import ch.varani.vorm.Entity;
+      import ch.varani.vorm.Extends;
       import ch.varani.vorm.Id;
+      import ch.varani.vorm.OptionalRef;
       import ch.varani.vorm.PrimaryKey;
+      import ch.varani.vorm.Ref;
       """;
 
   /** The annotation of the entity {@code Label}. */
@@ -167,6 +200,70 @@ class VormProcessorTest {
   private static final String LABEL_ATTRIBUTES = attribute("@PrimaryKey @Column", "String", "code")
                                                  + attribute("@Column", "String", "caption");
 
+  /** The entity {@code Widget}: an identity, attributes of several types, defaults, a nullable column. */
+  private static final String WIDGET = entity(
+      WIDGET_ENTITY + "\nimport vormtest.tables.Widget.Columns;".substring(0, 0),
+      "public class Widget",
+      attribute("@PrimaryKey @Column", "Id<Widget>", "id")
+      + attribute("@Column", "String", "name")
+      + attribute("@Column(vormtest.tables.Widget.Columns.SIZE)", "short", "dimension")
+      + attribute("@Column(value = vormtest.tables.Widget.Columns.WEIGHT)", "Double", "weight")
+      + attribute("@Column", "String", "note")
+      + attribute("@Column", "String", "code")
+      + attribute("@Column", "boolean", "active")
+      + attribute("@Column", "Integer", "rank")
+      + "  private transient int cache;\n"
+      + "  Widget() { cache = 0; }\n  int cache() { return cache; }\n");
+
+  /** The repository of {@code Widget}, with a query inside a transaction. */
+  private static final String WIDGETS_REPOSITORY = """
+      package app;
+      public final class WidgetsRepository extends WidgetsRepositoryBase {
+        public WidgetsRepository(final ch.varani.vorm.PersistenceContext context) { super(context); }
+        public java.util.Optional<Widget> findInTransaction(final ch.varani.vorm.Id<Widget> id) {
+          return persistenceContext().produceInTransaction(dslContext -> findById(dslContext, id));
+        }
+      }
+      """;
+
+  /** The entity {@code Gadget}, of an identity generated always. */
+  private static final String GADGET = entity(
+      "@Entity(value = vormtest.tables.Gadget.class, repository = GadgetsRepository.class)", "public class Gadget",
+      attribute("@PrimaryKey @Column", "Id<Gadget>", "id") + attribute("@Column", "String", "label"));
+
+  /** The repository of {@code Gadget}. */
+  private static final String GADGETS_REPOSITORY = """
+      package app;
+      public final class GadgetsRepository extends GadgetsRepositoryBase {
+        public GadgetsRepository(final ch.varani.vorm.PersistenceContext context) { super(context); }
+      }
+      """;
+
+  /** The annotation of the entity {@code Shape}. */
+  private static final String SHAPE_ENTITY =
+      "@Entity(value = vormtest.tables.Shape.class, repository = ShapesRepository.class)";
+
+  /** The attributes of {@code Shape}: its identifier, a value, a reference to a widget and one to a gadget. */
+  private static final String SHAPE_ATTRIBUTES =
+      attribute("@PrimaryKey @Column", "Id<Shape>", "id") + attribute("@Column", "String", "colour")
+      + attribute("@Column(vormtest.tables.Shape.Columns.ID_WIDGET)", "Ref<Widget>", "widget")
+      + attribute("@Column(vormtest.tables.Shape.Columns.ID_GADGET)", "OptionalRef<Gadget>", "gadget");
+
+  /** The abstract parent {@code Shape} of the partition of {@code circle} and {@code square}. */
+  private static final String SHAPE = entity(SHAPE_ENTITY, "public abstract sealed class Shape permits Circle, Square",
+                                             SHAPE_ATTRIBUTES);
+
+  /** The child {@code Circle} of {@code Shape}. */
+  private static final String CIRCLE = entity(
+      "@Entity(value = vormtest.tables.Circle.class, repository = CirclesRepository.class)\n@Extends(Shape.class)",
+      "public final class Circle extends Shape", attribute("@Column", "Integer", "radius"));
+
+  /** The child {@code Square} of {@code Shape}. */
+  private static final String SQUARE = entity(
+      "@Entity(value = vormtest.tables.Square.class, repository = SquaresRepository.class)\n@Extends(Shape.class)",
+      "public final class Square extends Shape", attribute("@Column", "Integer", "side"));
+
+
   /**
    * Gives the line of the first line of a source holding a text.
    *
@@ -209,6 +306,54 @@ class VormProcessorTest {
   }
 
   /**
+   * Writes a repository that does not extend its base, for the entities rejected (which have no base).
+   *
+   * @param name the simple name of the repository, in the package {@code app}.
+   * @return the source of the repository.
+   */
+  private static String plainRepository(final String name) {
+    return "package app;\npublic final class " + name + " { }\n";
+  }
+
+  /**
+   * Writes the repository of an entity of the family of {@code Shape}, given the repositories of the widgets and of
+   * the gadgets that the shapes refer to.
+   *
+   * @param name the simple name of the repository, in the package {@code app}.
+   * @return the source of the repository.
+   */
+  private static String shapeRepository(final String name) {
+    return "package app;\npublic final class " + name + " extends " + name + "Base {\n  public " + name
+           + "(final ch.varani.vorm.PersistenceContext context, final WidgetsRepository widgets,\n"
+           + "      final GadgetsRepository gadgets) {\n    super(context, widgets, gadgets);\n  }\n}\n";
+  }
+
+  /**
+   * Compiles a family of {@code Shape} whose repositories do not extend their bases, with the entities the shapes
+   * refer to, and gives the errors.
+   *
+   * @param directory the directory of the compilation.
+   * @param sources   the sources of the family, by name then content, alternately; a {@code null} content leaves
+   *                  the source out.
+   * @return the errors.
+   * @throws IOException if the directories cannot be created.
+   */
+  private List<String> shapeErrors(final Path directory, final String... sources) throws IOException {
+    final List<String> all = new ArrayList<>(List.of("app.Widget", WIDGET, "app.WidgetsRepository", WIDGETS_REPOSITORY,
+                                                     "app.Gadget", GADGET, "app.GadgetsRepository", GADGETS_REPOSITORY,
+                                                     "app.ShapesRepository", plainRepository("ShapesRepository"),
+                                                     "app.CirclesRepository", plainRepository("CirclesRepository"),
+                                                     "app.SquaresRepository", plainRepository("SquaresRepository")));
+    for (int index = 0; index < sources.length; index += 2) {
+      if (sources[index + 1] != null) {
+        all.add(sources[index]);
+        all.add(sources[index + 1]);
+      }
+    }
+    return compile(directory, all.toArray(String[]::new)).errors();
+  }
+
+  /**
    * Runs the method {@code run(PersistenceContext)} of a compiled scenario, on the database of the tests.
    *
    * @param compilation the compilation of the scenario.
@@ -238,32 +383,6 @@ class VormProcessorTest {
   @Nested
   @DisplayName("generates")
   class Generation {
-
-    /** The entity {@code Widget}: an identity, attributes of several types, defaults, a nullable column. */
-    private static final String WIDGET = entity(
-        WIDGET_ENTITY + "\nimport vormtest.tables.Widget.Columns;".substring(0, 0),
-        "public class Widget",
-        attribute("@PrimaryKey @Column", "Id<Widget>", "id")
-        + attribute("@Column", "String", "name")
-        + attribute("@Column(vormtest.tables.Widget.Columns.SIZE)", "short", "dimension")
-        + attribute("@Column(value = vormtest.tables.Widget.Columns.WEIGHT)", "Double", "weight")
-        + attribute("@Column", "String", "note")
-        + attribute("@Column", "String", "code")
-        + attribute("@Column", "boolean", "active")
-        + attribute("@Column", "Integer", "rank")
-        + "  private transient int cache;\n"
-        + "  Widget() { cache = 0; }\n  int cache() { return cache; }\n");
-
-    /** The repository of {@code Widget}, with a query inside a transaction. */
-    private static final String WIDGETS_REPOSITORY = """
-        package app;
-        public final class WidgetsRepository extends WidgetsRepositoryBase {
-          public WidgetsRepository(final ch.varani.vorm.PersistenceContext context) { super(context); }
-          public java.util.Optional<Widget> findInTransaction(final ch.varani.vorm.Id<Widget> id) {
-            return persistenceContext().produceInTransaction(dslContext -> findById(dslContext, id));
-          }
-        }
-        """;
 
     /** The scenario of {@code Widget}: inserted, read, updated, deleted. */
     private static final String WIDGET_SCENARIO = """
@@ -315,8 +434,7 @@ class VormProcessorTest {
           .contains("public static final org.jooq.TableField<vormtest.tables.records.WidgetRecord, java.lang.Short> "
                     + "DIMENSION = vormtest.tables.Widget.WIDGET.SIZE;");
       assertThat(compilation.generatedSource("app.WidgetsRepositoryBase"))
-          .contains("public abstract class WidgetsRepositoryBase extends ch.varani.vorm.EntityRepository<app.Widget, "
-                    + "vormtest.tables.records.WidgetRecord>");
+          .contains("public abstract class WidgetsRepositoryBase extends ch.varani.vorm.EntityRepository<app.Widget>");
       assertThat(run(compilation, "app.Scenario"))
           .isEqualTo("first|2|1.5|null|w|false|null / noted|x|true|3|true / false");
     }
@@ -407,6 +525,157 @@ class VormProcessorTest {
       assertThat(run(compilation, "LabelScenario")).isEqualTo("second");
     }
 
+    /** The scenario of the family of {@code Shape}: two children, persisted, read polymorphically, deleted. */
+    private static final String SHAPE_SCENARIO = """
+        package app;
+        import ch.varani.vorm.OptionalRef;
+        import ch.varani.vorm.Ref;
+        public final class ShapeScenario {
+          private static String describe(final Shape shape) {
+            final String size = shape instanceof Circle circle ? "r" + circle.getRadius()
+                                                               : "s" + ((Square) shape).getSide();
+            return shape.getClass().getSimpleName() + ":" + shape.getColour() + ":"
+                   + shape.getWidget().get().getName() + ":"
+                   + shape.getGadget().get().map(Gadget::getLabel).orElse("-") + ":" + size;
+          }
+          public String run(final ch.varani.vorm.PersistenceContext context) {
+            final WidgetsRepository widgets = new WidgetsRepository(context);
+            final GadgetsRepository gadgets = new GadgetsRepository(context);
+            final ShapesRepository shapes = new ShapesRepository(context, widgets, gadgets);
+            final CirclesRepository circles = new CirclesRepository(context, widgets, gadgets);
+            final SquaresRepository squares = new SquaresRepository(context, widgets, gadgets);
+            final Widget widget = new Widget();
+            widget.setName("frame");
+            widget.setDimension((short) 1);
+            widget.setWeight(2.0);
+            widgets.persist(widget);
+            final Gadget gadget = new Gadget();
+            gadget.setLabel("knob");
+            gadgets.persist(gadget);
+            final Circle circle = new Circle();
+            circle.setColour("red");
+            circle.setWidget(Ref.to(widget.getId(), widget));
+            circle.setGadget(OptionalRef.of(Ref.to(gadget.getId(), gadget)));
+            circle.setRadius(3);
+            circles.persist(circle);
+            final Square square = new Square();
+            square.setColour("blue");
+            square.setWidget(Ref.of(widget.getId()));
+            square.setGadget(OptionalRef.empty());
+            square.setSide(2);
+            shapes.persist(square);
+            circle.setRadius(4);
+            circles.persist(circle);
+            final java.util.List<Shape> all = new java.util.ArrayList<>(shapes.findAll());
+            all.sort(java.util.Comparator.comparing(shape -> shape.getId().value()));
+            final String read = all.stream().map(ShapeScenario::describe)
+                                   .collect(java.util.stream.Collectors.joining(", "));
+            final boolean shared = all.get(0).getWidget() == all.get(1).getWidget();
+            final String found = describe(circles.findById(circle.getId()).orElseThrow()) + "|"
+                                 + squares.findById(square.getId()).isPresent() + "|"
+                                 + circles.findById(square.getId()).isPresent();
+            shapes.delete(circle);
+            squares.delete(square);
+            return read + " / " + shared + " / " + found + " / " + shapes.findAll().size();
+          }
+        }
+        """;
+
+    /**
+     * The family of {@code Shape}, an abstract parent of a partition whose attributes refer to a widget and to a
+     * gadget: a child is persisted through its repository or through the one of the parent (the row of the parent,
+     * then its own), updated, read polymorphically by the parent and by its own repository (not by the repository of
+     * the other child), its references loaded on demand and shared by the rows of a read, and deleted through either.
+     *
+     * @param directory the directory of the compilation.
+     * @throws Exception if the compilation cannot run or the scenario fails.
+     */
+    @Test
+    @DisplayName("a partition, read polymorphically, with references")
+    void partition(@TempDir final Path directory) throws Exception {
+      final Compilation compilation = compile(directory, "app.Widget", WIDGET, "app.WidgetsRepository",
+                                              WIDGETS_REPOSITORY, "app.Gadget", GADGET, "app.GadgetsRepository",
+                                              GADGETS_REPOSITORY, "app.Shape", SHAPE, "app.Circle", CIRCLE,
+                                              "app.Square", SQUARE,
+                                              "app.ShapesRepository", shapeRepository("ShapesRepository"),
+                                              "app.CirclesRepository", shapeRepository("CirclesRepository"),
+                                              "app.SquaresRepository", shapeRepository("SquaresRepository"),
+                                              "app.ShapeScenario", SHAPE_SCENARIO);
+
+      assertThat(compilation.errors()).isEmpty();
+      assertThat(compilation.warnings()).isEmpty();
+      assertThat(compilation.generatedSource("app.CirclesRepositoryBase"))
+          .contains("public final java.util.Optional<app.Circle> findById(final ch.varani.vorm.Id<app.Shape> id)")
+          .contains(".with(app.Widget.class, widgetsRepository::findById)");
+      assertThat(run(compilation, "app.ShapeScenario"))
+          .isEqualTo("Circle:red:frame:knob:r4, Square:blue:frame:-:s2 / true / Circle:red:frame:knob:r4|true|false"
+                     + " / 0");
+    }
+
+    /**
+     * {@code Vehicle}, a concrete parent of a disjunction: a vehicle without child and a truck are persisted through
+     * the repository of the parent, read polymorphically, and deleted.
+     *
+     * @param directory the directory of the compilation.
+     * @throws Exception if the compilation cannot run or the scenario fails.
+     */
+    @Test
+    @DisplayName("a disjunction, of a concrete parent")
+    void disjunction(@TempDir final Path directory) throws Exception {
+      final String vehicle = entity("@Entity(value = vormtest.tables.Vehicle.class, repository = VehiclesRepository"
+                                    + ".class)", "public sealed class Vehicle permits Truck",
+                                    attribute("@PrimaryKey @Column", "Id<Vehicle>", "id")
+                                    + attribute("@Column", "String", "name"));
+      final String truck = entity("@Entity(value = vormtest.tables.Truck.class, repository = TrucksRepository.class)"
+                                  + "\n@Extends(Vehicle.class)", "public final class Truck extends Vehicle",
+                                  attribute("@Column", "Integer", "load"));
+      final String scenario = """
+          package app;
+          public final class VehicleScenario {
+            public String run(final ch.varani.vorm.PersistenceContext context) {
+              final VehiclesRepository vehicles = new VehiclesRepository(context);
+              final TrucksRepository trucks = new TrucksRepository(context);
+              final Vehicle car = new Vehicle();
+              car.setName("car");
+              vehicles.persist(car);
+              final Truck lorry = new Truck();
+              lorry.setName("lorry");
+              lorry.setLoad(10);
+              vehicles.persist(lorry);
+              final java.util.List<Vehicle> all = new java.util.ArrayList<>(vehicles.findAll());
+              all.sort(java.util.Comparator.comparing(vehicle -> vehicle.getId().value()));
+              final String read = all.stream().map(vehicle -> vehicle.getClass().getSimpleName() + ":"
+                  + vehicle.getName() + (vehicle instanceof Truck t ? ":" + t.getLoad() : ""))
+                  .collect(java.util.stream.Collectors.joining(", "));
+              final int trucksFound = trucks.findAll().size();
+              vehicles.delete(car);
+              trucks.delete(lorry);
+              return read + " / " + trucksFound + " / " + vehicles.findAll().size();
+            }
+          }
+          """;
+      final String vehiclesRepository = """
+          package app;
+          public final class VehiclesRepository extends VehiclesRepositoryBase {
+            public VehiclesRepository(final ch.varani.vorm.PersistenceContext c) { super(c); }
+          }
+          """;
+      final String trucksRepository = """
+          package app;
+          public final class TrucksRepository extends TrucksRepositoryBase {
+            public TrucksRepository(final ch.varani.vorm.PersistenceContext c) { super(c); }
+          }
+          """;
+      final Compilation compilation = compile(directory, "app.Vehicle", vehicle, "app.Truck", truck,
+                                              "app.VehiclesRepository", vehiclesRepository,
+                                              "app.TrucksRepository", trucksRepository,
+                                              "app.VehicleScenario", scenario);
+
+      assertThat(compilation.errors()).isEmpty();
+      assertThat(compilation.warnings()).isEmpty();
+      assertThat(run(compilation, "app.VehicleScenario")).isEqualTo("Vehicle:car, Truck:lorry:10 / 1 / 0");
+    }
+
   }
 
   // *******************************************************************************************************************
@@ -418,8 +687,8 @@ class VormProcessorTest {
   @DisplayName("rejects the declaration")
   class Declaration {
 
-    /** The message of an entity that is not a concrete top-level class. */
-    private static final String NOT_CONCRETE = "an entity is a concrete top-level class";
+    /** The message of an entity that is not a top-level class. */
+    private static final String NOT_TOP_LEVEL = "an entity is a top-level class";
 
     /**
      * An interface is not an entity.
@@ -432,21 +701,23 @@ class VormProcessorTest {
     void anInterface(@TempDir final Path directory) throws IOException {
       final String source = entity(LABEL_ENTITY, "public interface Label", "");
 
-      assertThat(labelErrors(directory, source)).contains(line(source, "public interface") + ": " + NOT_CONCRETE);
+      assertThat(labelErrors(directory, source)).contains(line(source, "public interface") + ": " + NOT_TOP_LEVEL);
     }
 
     /**
-     * An abstract class is not an entity (until the inheritance groups).
+     * An abstract class is an entity only as the {@code sealed} parent of a partition.
      *
      * @param directory the directory of the compilation.
      * @throws IOException if the compilation cannot run.
      */
     @Test
-    @DisplayName("an abstract class")
+    @DisplayName("an abstract class that is not sealed")
     void anAbstractClass(@TempDir final Path directory) throws IOException {
       final String source = entity(LABEL_ENTITY, "public abstract class Label", LABEL_ATTRIBUTES);
 
-      assertThat(labelErrors(directory, source)).contains(line(source, "public abstract") + ": " + NOT_CONCRETE);
+      assertThat(labelErrors(directory, source)).contains(
+          line(source, "public abstract") + ": an abstract entity is sealed: its subtypes are the children of a "
+          + "partition");
     }
 
     /**
@@ -462,7 +733,7 @@ class VormProcessorTest {
                                    LABEL_ENTITY + "\npublic static class Label {\n" + LABEL_ATTRIBUTES + "}\n");
 
       assertThat(compile(directory, "app.Outer", source, "app.LabelsRepository", PLAIN_REPOSITORY).errors())
-          .containsExactly(line(source, "public static class") + ": " + NOT_CONCRETE);
+          .containsExactly(line(source, "public static class") + ": " + NOT_TOP_LEVEL);
     }
 
     /**
@@ -856,6 +1127,392 @@ class VormProcessorTest {
                          "package app;\npublic final class GadgetsRepository { }\n").errors()).containsExactly(
           line(source, "public class") + ": the primary key of gadget is (id): @PrimaryKey marks exactly the "
           + "attributes of its columns, not ()");
+    }
+
+  }
+
+  // *******************************************************************************************************************
+  // Rejections: the inheritance groups mapped as subtypes
+  // *******************************************************************************************************************
+
+  /** The parents and children of the inheritance groups, mapped as subtypes. */
+  @Nested
+  @DisplayName("rejects the inheritance")
+  class Inheritance {
+
+    /**
+     * Writes the entity {@code Odd}, of the table {@code loose}, declaring a parent.
+     *
+     * @param parent      the parent named by {@code @Extends}.
+     * @param declaration the declaration of the class.
+     * @return the source of the entity.
+     */
+    private static String odd(final String parent, final String declaration) {
+      return entity("@Entity(value = vormtest.tables.Loose.class, repository = OddsRepository.class)\n@Extends("
+                    + parent + ".class)", declaration, "");
+    }
+
+    /**
+     * Compiles {@code Odd} with the widgets, and gives the errors.
+     *
+     * @param directory the directory of the compilation.
+     * @param odd       the source of {@code Odd}.
+     * @return the errors.
+     * @throws IOException if the compilation cannot run.
+     */
+    private List<String> oddErrors(final Path directory, final String odd) throws IOException {
+      return compile(directory, "app.Odd", odd, "app.OddsRepository", plainRepository("OddsRepository"),
+                     "app.Widget", WIDGET, "app.WidgetsRepository", WIDGETS_REPOSITORY).errors();
+    }
+
+    /**
+     * A child names, as its parent, a class that is not an entity.
+     *
+     * @param directory the directory of the compilation.
+     * @throws IOException if the compilation cannot run.
+     */
+    @Test
+    @DisplayName("a parent that is not an entity")
+    void parentNotAnEntity(@TempDir final Path directory) throws IOException {
+      final String source = odd("String", "public final class Odd");
+
+      assertThat(oddErrors(directory, source))
+          .containsExactly(line(source, "@Extends") + ": @Extends names String, which is not an entity");
+    }
+
+    /**
+     * A child does not extend the parent it names.
+     *
+     * @param directory the directory of the compilation.
+     * @throws IOException if the compilation cannot run.
+     */
+    @Test
+    @DisplayName("a child that does not extend its parent")
+    void notExtendingItsParent(@TempDir final Path directory) throws IOException {
+      final String source = odd("Widget", "public final class Odd");
+
+      assertThat(oddErrors(directory, source))
+          .containsExactly(line(source, "@Extends") + ": Odd does not extend Widget, the parent its @Extends names");
+    }
+
+    /**
+     * A child extends a parent that is not {@code sealed}.
+     *
+     * @param directory the directory of the compilation.
+     * @throws IOException if the compilation cannot run.
+     */
+    @Test
+    @DisplayName("a parent that is not sealed")
+    void parentNotSealed(@TempDir final Path directory) throws IOException {
+      final String source = odd("Widget", "public final class Odd extends Widget");
+
+      assertThat(oddErrors(directory, source))
+          .containsExactly(line(source, "@Extends") + ": Widget is not sealed: the parent of an entity permits exactly"
+                           + " its children");
+    }
+
+    /**
+     * A child naming a class that does not compile is left to javac.
+     *
+     * @param directory the directory of the compilation.
+     * @throws IOException if the compilation cannot run.
+     */
+    @Test
+    @DisplayName("a parent that does not compile")
+    void unresolvedParent(@TempDir final Path directory) throws IOException {
+      assertThat(oddErrors(directory, odd("Missing", "public final class Odd")))
+          .isNotEmpty().allMatch(error -> error.contains("cannot find symbol"));
+    }
+
+    /**
+     * A child that is not {@code final}.
+     *
+     * @param directory the directory of the compilation.
+     * @throws IOException if the compilation cannot run.
+     */
+    @Test
+    @DisplayName("a child that is not final")
+    void childNotFinal(@TempDir final Path directory) throws IOException {
+      final String circle = CIRCLE.replace("public final class", "public non-sealed class");
+
+      assertThat(shapeErrors(directory, "app.Shape", SHAPE, "app.Circle", circle, "app.Square", SQUARE))
+          .contains(line(circle, "public non-sealed") + ": a child entity is final: Circle is the subtype of Shape "
+                    + "only");
+    }
+
+    /**
+     * A child whose table is not founded on the table of its parent: its key does not cascade the deletion.
+     *
+     * @param directory the directory of the compilation.
+     * @throws IOException if the compilation cannot run.
+     */
+    @Test
+    @DisplayName("a child table not founded on its parent")
+    void childTableNotFounded(@TempDir final Path directory) throws IOException {
+      final String shape = SHAPE.replace("permits Circle, Square", "permits Circle, Square, Loose");
+      final String loose = entity("@Entity(value = vormtest.tables.Loose.class, repository = LoosesRepository.class)"
+                                  + "\n@Extends(Shape.class)", "public final class Loose extends Shape", "");
+
+      assertThat(shapeErrors(directory, "app.Shape", shape, "app.Circle", CIRCLE, "app.Square", SQUARE,
+                             "app.Loose", loose, "app.LoosesRepository", plainRepository("LoosesRepository")))
+          .contains(line(loose, "public final class") + ": the primary key of loose is not a foreign key to the "
+                    + "primary key of the table of Shape, ON DELETE CASCADE: a child row lives and dies with the row "
+                    + "of its parent");
+    }
+
+    /**
+     * A child marking, and mapping, the key it has from its parent.
+     *
+     * @param directory the directory of the compilation.
+     * @throws IOException if the compilation cannot run.
+     */
+    @Test
+    @DisplayName("a child mapping its key")
+    void childMappingItsKey(@TempDir final Path directory) throws IOException {
+      final String circle = CIRCLE.replace("  @Column private Integer radius;",
+                                           attribute("@PrimaryKey @Column(vormtest.tables.Circle.Columns.ID_SHAPE)",
+                                                     "Long", "key")
+                                           + "  @Column private Integer radius;");
+
+      assertThat(shapeErrors(directory, "app.Shape", SHAPE, "app.Circle", circle, "app.Square", SQUARE))
+          .containsExactly(line(circle, "public final class") + ": Circle has the identifier of Shape: no attribute of "
+                           + "a child is marked @PrimaryKey",
+                           line(circle, "public final class") + ": circle.id_shape holds the identifier of Shape: no "
+                           + "attribute of Circle maps it");
+    }
+
+    /**
+     * A parent permitting a class that does not declare it as its parent, or that is not an entity.
+     *
+     * @param directory the directory of the compilation.
+     * @throws IOException if the compilation cannot run.
+     */
+    @Test
+    @DisplayName("a parent permitting a class that is not its child")
+    void permittedNotAChild(@TempDir final Path directory) throws IOException {
+      final String message = ": Shape permits Square, which is not an entity declaring @Extends(Shape.class)";
+      final String withoutExtends = SQUARE.replace("\n@Extends(Shape.class)", "");
+      final String withoutEntity = SQUARE.replace(
+          "@Entity(value = vormtest.tables.Square.class, repository = SquaresRepository.class)\n", "");
+
+      assertThat(shapeErrors(directory.resolve("extends"), "app.Shape", SHAPE, "app.Circle", CIRCLE,
+                             "app.Square", withoutExtends))
+          .contains(line(SHAPE, "public abstract sealed") + message);
+      assertThat(shapeErrors(directory.resolve("entity"), "app.Shape", SHAPE, "app.Circle", CIRCLE,
+                             "app.Square", withoutEntity))
+          .containsExactly(line(SHAPE, "public abstract sealed") + message);
+    }
+
+    /**
+     * Children whose tables form no inheritance group of the table of their parent: a group is identified by all its
+     * children.
+     *
+     * @param directory the directory of the compilation.
+     * @throws IOException if the compilation cannot run.
+     */
+    @Test
+    @DisplayName("children forming no group")
+    void noGroup(@TempDir final Path directory) throws IOException {
+      final String shape = SHAPE.replace("permits Circle, Square", "permits Circle");
+
+      assertThat(shapeErrors(directory, "app.Shape", shape, "app.Circle", CIRCLE, "app.Square", null))
+          .containsExactly(line(shape, "public abstract sealed") + ": the children {circle} of Shape form no "
+                           + "inheritance group of shape");
+    }
+
+    /**
+     * A concrete parent maps a disjunction, not the partition of the schema.
+     *
+     * @param directory the directory of the compilation.
+     * @throws IOException if the compilation cannot run.
+     */
+    @Test
+    @DisplayName("a group of another constraint")
+    void otherConstraint(@TempDir final Path directory) throws IOException {
+      final String shape = SHAPE.replace("public abstract sealed class", "public sealed class");
+
+      assertThat(shapeErrors(directory, "app.Shape", shape, "app.Circle", CIRCLE, "app.Square", SQUARE))
+          .containsExactly(line(shape, "public sealed class") + ": group {circle, square} of shape is PARTITION in the"
+                           + " schema, DISJUNCTION in Shape (concrete)");
+    }
+
+    /**
+     * A group whose trigger is not deferred: the constraint could not be satisfied within a transaction.
+     *
+     * @param directory the directory of the compilation.
+     * @throws IOException if the compilation cannot run.
+     */
+    @Test
+    @DisplayName("a group whose trigger is not deferred")
+    void triggerNotDeferred(@TempDir final Path directory) throws IOException {
+      final String note = entity("@Entity(value = vormtest.tables.Note.class, repository = NotesRepository.class)",
+                                 "public abstract sealed class Note permits Memo",
+                                 attribute("@PrimaryKey @Column", "Id<Note>", "id"));
+      final String memo = entity("@Entity(value = vormtest.tables.Memo.class, repository = MemosRepository.class)"
+                                 + "\n@Extends(Note.class)", "public final class Memo extends Note", "");
+
+      assertThat(compile(directory, "app.Note", note, "app.Memo", memo,
+                         "app.NotesRepository", plainRepository("NotesRepository"),
+                         "app.MemosRepository", plainRepository("MemosRepository")).errors())
+          .containsExactly(line(note, "public abstract sealed") + ": trigger trg_inheritance_group_note_kind must be "
+                           + "DEFERRABLE INITIALLY DEFERRED: the constraint of the group is checked at the commit");
+    }
+
+    /**
+     * No code is generated for a family whose parent is invalid: only its error is reported.
+     *
+     * @param directory the directory of the compilation.
+     * @throws IOException if the compilation cannot run.
+     */
+    @Test
+    @DisplayName("nothing generated for an invalid parent")
+    void invalidParent(@TempDir final Path directory) throws IOException {
+      final String shape = SHAPE.replace("private String colour", "private Integer colour")
+                                .replace("public String getColour", "public Integer getColour")
+                                .replace("setColour(final String", "setColour(final Integer");
+
+      assertThat(shapeErrors(directory, "app.Shape", shape, "app.Circle", CIRCLE, "app.Square", SQUARE))
+          .containsExactly(line(shape, "Integer colour;") + ": shape.colour is java.lang.String, colour is "
+                           + "java.lang.Integer");
+    }
+
+    /**
+     * No code is generated for a family of which a child is invalid: only its error is reported.
+     *
+     * @param directory the directory of the compilation.
+     * @throws IOException if the compilation cannot run.
+     */
+    @Test
+    @DisplayName("nothing generated for an invalid child")
+    void invalidChild(@TempDir final Path directory) throws IOException {
+      final String circle = CIRCLE.replace("Integer", "String");
+
+      assertThat(shapeErrors(directory, "app.Shape", SHAPE, "app.Circle", circle, "app.Square", SQUARE))
+          .containsExactly(line(circle, "String radius;") + ": circle.radius is java.lang.Integer, radius is "
+                           + "java.lang.String");
+    }
+
+  }
+
+  // *******************************************************************************************************************
+  // Rejections: the references
+  // *******************************************************************************************************************
+
+  /** The references to other entities, {@code Ref} and {@code OptionalRef}. */
+  @Nested
+  @DisplayName("rejects the reference")
+  class References {
+
+    /**
+     * Writes the entity {@code Mark}, of the table {@code shape}, with a reference.
+     *
+     * @param reference the attribute of the reference.
+     * @return the source of the entity.
+     */
+    private static String mark(final String reference) {
+      return entity("@Entity(value = vormtest.tables.Shape.class, repository = MarksRepository.class)",
+                    "public class Mark", attribute("@PrimaryKey @Column", "Id<Mark>", "id") + reference);
+    }
+
+    /**
+     * Compiles {@code Mark} with the entities it may refer to, and gives the errors.
+     *
+     * @param directory the directory of the compilation.
+     * @param mark      the source of {@code Mark}.
+     * @return the errors.
+     * @throws IOException if the compilation cannot run.
+     */
+    private List<String> markErrors(final Path directory, final String mark) throws IOException {
+      return compile(directory, "app.Mark", mark, "app.MarksRepository", plainRepository("MarksRepository"),
+                     "app.Widget", WIDGET, "app.WidgetsRepository", WIDGETS_REPOSITORY,
+                     "app.Gadget", GADGET, "app.GadgetsRepository", GADGETS_REPOSITORY).errors();
+    }
+
+    /**
+     * A reference to a class that is not an entity identified by an {@code Id} of its own.
+     *
+     * @param directory the directory of the compilation.
+     * @throws IOException if the compilation cannot run.
+     */
+    @Test
+    @DisplayName("to a class that is not an entity")
+    void notAnEntity(@TempDir final Path directory) throws IOException {
+      final String source = mark(attribute("@Column(vormtest.tables.Shape.Columns.ID_WIDGET)", "Ref<String>",
+                                           "widget"));
+
+      assertThat(markErrors(directory, source))
+          .contains(line(source, "Ref<String> widget;") + ": widget is a ch.varani.vorm.Ref<java.lang.String>: a Ref "
+                    + "refers to an entity identified by an Id of its own");
+    }
+
+    /**
+     * A reference marked as a primary key.
+     *
+     * @param directory the directory of the compilation.
+     * @throws IOException if the compilation cannot run.
+     */
+    @Test
+    @DisplayName("marked as a primary key")
+    void primaryKey(@TempDir final Path directory) throws IOException {
+      final String source = mark(attribute("@PrimaryKey @Column(vormtest.tables.Shape.Columns.ID_WIDGET)",
+                                           "Ref<Widget>", "widget"));
+
+      assertThat(markErrors(directory, source))
+          .contains(line(source, "Ref<Widget> widget;") + ": a Ref is not a primary key: widget cannot be marked "
+                    + "@PrimaryKey");
+    }
+
+    /**
+     * A reference mapping a column that is not a foreign key.
+     *
+     * @param directory the directory of the compilation.
+     * @throws IOException if the compilation cannot run.
+     */
+    @Test
+    @DisplayName("of a column that is not a foreign key")
+    void notAForeignKey(@TempDir final Path directory) throws IOException {
+      final String source = mark(attribute("@Column(vormtest.tables.Shape.Columns.COLOUR)", "Ref<Widget>",
+                                           "colour"));
+
+      assertThat(markErrors(directory, source))
+          .contains(line(source, "Ref<Widget> colour;") + ": shape.colour is not a foreign key: a Ref maps the column"
+                    + " of a foreign key");
+    }
+
+    /**
+     * A reference to an entity of another table than the one its foreign key references.
+     *
+     * @param directory the directory of the compilation.
+     * @throws IOException if the compilation cannot run.
+     */
+    @Test
+    @DisplayName("to another table")
+    void anotherTable(@TempDir final Path directory) throws IOException {
+      final String source = mark(attribute("@Column(vormtest.tables.Shape.Columns.ID_WIDGET)", "Ref<Gadget>",
+                                           "widget"));
+
+      assertThat(markErrors(directory, source))
+          .contains(line(source, "Ref<Gadget> widget;") + ": shape.id_widget references widget, not gadget, the table "
+                    + "of Gadget");
+    }
+
+    /**
+     * A {@code Ref} on a nullable foreign key, an {@code OptionalRef} on a {@code NOT NULL} one.
+     *
+     * @param directory the directory of the compilation.
+     * @throws IOException if the compilation cannot run.
+     */
+    @Test
+    @DisplayName("of another nullability")
+    void otherNullability(@TempDir final Path directory) throws IOException {
+      final String source = mark(attribute("@Column(vormtest.tables.Shape.Columns.ID_GADGET)", "Ref<Gadget>",
+                                           "gadget")
+                                 + attribute("@Column(vormtest.tables.Shape.Columns.ID_WIDGET)",
+                                             "OptionalRef<Widget>", "widget"));
+
+      assertThat(markErrors(directory, source))
+          .contains(line(source, "Ref<Gadget> gadget;") + ": shape.id_gadget is nullable: use OptionalRef<Gadget>",
+                    line(source, "OptionalRef<Widget> widget;") + ": shape.id_widget is NOT NULL: use Ref<Widget>");
     }
 
   }

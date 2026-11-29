@@ -2,6 +2,7 @@ package orm;
 
 import org.jooq.DSLContext;
 
+import java.util.List;
 import java.util.function.Consumer;
 
 /**
@@ -27,6 +28,17 @@ public abstract class Action {
         work.accept(dslContext);
       }
     };
+  }
+
+  /**
+   * Performs actions inside a transaction of vORM: the entities of vORM still holding models of the former ORM (the
+   * lockers of a container) persist and delete them through their actions, from their {@code PersistenceListener}.
+   *
+   * @param dslContext the {@link DSLContext} of the transaction.
+   * @param actions    the actions, performed in their order.
+   */
+  public static void performAll(final DSLContext dslContext, final List<Action> actions) {
+    actions.forEach(action -> action.perform(dslContext));
   }
 
   /**

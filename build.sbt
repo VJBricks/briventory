@@ -213,7 +213,7 @@ libraryDependencies ++= Seq(
 // Testing libraries
 libraryDependencies ++= Seq(
   "org.assertj" % "assertj-core" % Dependencies.assertjVersion % Test,
-  "org.awaitility" % "awaitility" % "4.3.0" % Test,
+  "org.awaitility" % "awaitility" % "4.4.0" % Test,
   "com.github.sbt.junit" % "jupiter-interface" % Dependencies.junitInterfaceVersion % Test,
   "org.junit.jupiter" % "junit-jupiter-api" % Dependencies.junitVersion % Test,
   "org.junit.jupiter" % "junit-jupiter-engine" % Dependencies.junitVersion % Test,

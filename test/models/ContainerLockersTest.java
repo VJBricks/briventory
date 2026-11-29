@@ -88,7 +88,7 @@ class ContainerLockersTest extends J5WithApplication {
   /** Deletes the containers of the type of the test (with their lockers), then the locker size and the type. */
   @AfterEach
   void tearDown() {
-    ownContainers(containersRepository.getAll()).forEach(containersRepository::delete);
+    ownContainers(containersRepository.findAll()).forEach(containersRepository::delete);
     lockerSizesRepository.delete(lockerSize);
     containerTypesRepository.delete(containerType);
   }
@@ -147,9 +147,9 @@ class ContainerLockersTest extends J5WithApplication {
    *
    * @return the container read from the database.
    */
-  private SharedContainer reload(final long id) {
+  private SharedContainer reload(final Id<Container> id) {
     return sharedContainersRepository.getSharedContainersWithLockers().stream()
-                                     .filter(container -> container.getId() == id)
+                                     .filter(container -> container.getId().equals(id))
                                      .findFirst()
                                      .orElseThrow();
   }

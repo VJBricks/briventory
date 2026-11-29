@@ -71,7 +71,7 @@ class ContainerTest extends J5WithApplication {
   /** Deletes the containers of the {@link ContainerType} of the current test, then that type. */
   @AfterEach
   public void tearDown() {
-    ownContainers(containersRepository.getAll()).forEach(containersRepository::delete);
+    ownContainers(containersRepository.findAll()).forEach(containersRepository::delete);
     containerTypesRepository.delete(containerType);
   }
 
@@ -97,8 +97,8 @@ class ContainerTest extends J5WithApplication {
    *
    * @return {@code true} if one of the containers has that identifier.
    */
-  private static boolean holds(final List<? extends Container> containers, final long id) {
-    return containers.stream().anyMatch(container -> container.getId() == id);
+  private static boolean holds(final List<? extends Container> containers, final Id<Container> id) {
+    return containers.stream().anyMatch(container -> container.getId().equals(id));
   }
 
   /**
@@ -107,19 +107,19 @@ class ContainerTest extends J5WithApplication {
    */
   @Test
   void sharedContainerInsert() {
-    assertTrue(ownContainers(sharedContainersRepository.getSharedContainers()).isEmpty());
+    assertTrue(ownContainers(sharedContainersRepository.findAll()).isEmpty());
     final SharedContainer sharedContainer = new SharedContainer(containerType);
     sharedContainersRepository.persist(sharedContainer);
     assertNotNull(sharedContainer.getId());
-    assertEquals(1, ownContainers(sharedContainersRepository.getSharedContainers()).size());
+    assertEquals(1, ownContainers(sharedContainersRepository.findAll()).size());
     containersRepository.delete(sharedContainer);
-    assertTrue(ownContainers(sharedContainersRepository.getSharedContainers()).isEmpty());
+    assertTrue(ownContainers(sharedContainersRepository.findAll()).isEmpty());
   }
 
   /** Without any container created, the list of every container holds none of the type of the test. */
   @Test
   void containersGetAll() {
-    assertTrue(ownContainers(containersRepository.getAll()).isEmpty());
+    assertTrue(ownContainers(containersRepository.findAll()).isEmpty());
   }
 
   /**
@@ -131,12 +131,12 @@ class ContainerTest extends J5WithApplication {
     final Account account = accountsRepository.getAdministrators().getFirst();
     final SharedContainer sharedContainer = new SharedContainer(containerType);
     sharedContainersRepository.persist(sharedContainer);
-    final long idSharedContainer = sharedContainer.getId();
+    final Id<Container> idSharedContainer = sharedContainer.getId();
     final PrivateContainer privateContainer = privateContainersRepository.migrate(sharedContainer, account);
     assertNotNull(privateContainer);
     assertEquals(idSharedContainer, privateContainer.getId());
-    assertFalse(holds(sharedContainersRepository.getSharedContainers(), idSharedContainer));
-    assertTrue(holds(privateContainersRepository.getPrivateContainers(), idSharedContainer));
+    assertFalse(holds(sharedContainersRepository.findAll(), idSharedContainer));
+    assertTrue(holds(privateContainersRepository.findAll(), idSharedContainer));
   }
 
   /**
@@ -148,12 +148,12 @@ class ContainerTest extends J5WithApplication {
     final Account account = accountsRepository.getAdministrators().getFirst();
     final PrivateContainer privateContainer = new PrivateContainer(containerType, account);
     privateContainersRepository.persist(privateContainer);
-    final long idPrivateContainer = privateContainer.getId();
+    final Id<Container> idPrivateContainer = privateContainer.getId();
     final SharedContainer sharedContainer = sharedContainersRepository.migrate(privateContainer);
     assertNotNull(sharedContainer);
     assertEquals(idPrivateContainer, sharedContainer.getId());
-    assertTrue(holds(sharedContainersRepository.getSharedContainers(), idPrivateContainer));
-    assertFalse(holds(privateContainersRepository.getPrivateContainers(), idPrivateContainer));
+    assertTrue(holds(sharedContainersRepository.findAll(), idPrivateContainer));
+    assertFalse(holds(privateContainersRepository.findAll(), idPrivateContainer));
   }
 
 }

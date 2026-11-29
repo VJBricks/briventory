@@ -1,47 +1,24 @@
 package models;
 
-import jooq.tables.records.ContainerRecord;
-import jooq.tables.records.SharedContainerRecord;
-import org.jooq.DSLContext;
-import org.jooq.Record3;
-import orm.Mapper;
-import orm.models.PersistableModel2;
-
-import java.util.List;
-
-import static jooq.Tables.SHARED_CONTAINER;
+import ch.varani.vorm.Entity;
+import ch.varani.vorm.Extends;
+import repositories.SharedContainersRepository;
 
 /**
  * The {@code SharedContainer} class is a {@link Container} shared by every account of the <em>Briventory</em>
- * instance. It is stored in the table {@code container}, and referenced by the table {@code shared_container}.
+ * instance. It is stored in the table {@code container}, and in the table {@code shared_container}, a child of it.
  */
-public final class SharedContainer
-    extends Container
-    implements PersistableModel2<SharedContainer, ContainerRecord, SharedContainerRecord> {
-
-  // *******************************************************************************************************************
-  // Instance factory
-  // *******************************************************************************************************************
-  /**
-   * the {@link Mapper} that will create an instance of {@link SharedContainer} from an instance of {@link Record3}.
-   */
-  public static final Mapper<Record3<Long, Long, List<Locker>>, SharedContainer> SHARED_CONTAINER_MAPPER =
-      r3 -> new SharedContainer(r3.value1(), r3.value2(), r3.value3());
+@Entity(value = jooq.tables.SharedContainer.class, repository = SharedContainersRepository.class)
+@Extends(Container.class)
+public final class SharedContainer extends Container {
 
   // *******************************************************************************************************************
   // Construction & Initialization
   // *******************************************************************************************************************
 
-  /**
-   * Creates a {@link SharedContainer} with the provided lockers.
-   *
-   * @param id the identifier of the container.
-   * @param idContainerType the identifier of the corresponding {@link ContainerType}.
-   * @param lockers the lockers held by the container, {@code null} when they have not been fetched yet.
-   */
-  private SharedContainer(final long id, final long idContainerType,
-                          final List<Locker> lockers) {
-    super(id, idContainerType, lockers);
+  /** Creates an empty shared container, which the metamodel of vORM fills from the database. */
+  SharedContainer() {
+    super();
   }
 
   /**
@@ -51,7 +28,7 @@ public final class SharedContainer
    * @param idContainerType the identifier of the corresponding {@link ContainerType}.
    */
   SharedContainer(final long id, final long idContainerType) {
-    this(id, idContainerType, null);
+    super(id, idContainerType, null);
   }
 
   /**
@@ -70,20 +47,7 @@ public final class SharedContainer
    * @param privateContainer the {@link PrivateContainer} to migrate.
    */
   public SharedContainer(final PrivateContainer privateContainer) {
-    super(privateContainer.getId(), privateContainer.getContainerType());
+    super(privateContainer);
   }
-
-  // *******************************************************************************************************************
-  // PersistableModel2 Overrides
-  // *******************************************************************************************************************
-
-  @Override
-  public SharedContainerRecord createRecord2(final DSLContext dslContext) {
-    final SharedContainerRecord sharedContainerRecord = dslContext.newRecord(SHARED_CONTAINER);
-    return sharedContainerRecord.setIdContainer(getId());
-  }
-
-  @Override
-  public void refresh2(final SharedContainerRecord sharedContainerRecord) { /* Nothing to do */ }
 
 }

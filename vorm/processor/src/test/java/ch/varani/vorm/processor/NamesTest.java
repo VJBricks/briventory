@@ -33,6 +33,13 @@ class NamesTest {
     assertThat(Names.capitalize("minLockers")).isEqualTo("MinLockers");
   }
 
+  /** The name of a parameter of a type starts with a lower case letter. */
+  @Test
+  @DisplayName("decapitalises a name")
+  void decapitalize() {
+    assertThat(Names.decapitalize("WidgetsRepository")).isEqualTo("widgetsRepository");
+  }
+
   /** The edit distance counts the insertions, deletions and replacements. */
   @Test
   @DisplayName("measures the distance between two names")

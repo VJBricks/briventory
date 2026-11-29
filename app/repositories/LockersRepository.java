@@ -1,5 +1,6 @@
 package repositories;
 
+import ch.varani.vorm.Id;
 import database.BriventoryDB;
 import jooq.tables.records.ContainerCompositionRecord;
 import models.Container;
@@ -156,7 +157,7 @@ public final class LockersRepository extends Repository<Locker> {
                                                                     final Container container,
                                                                     final Locker locker) {
     return dslContext.newRecord(CONTAINER_COMPOSITION)
-                     .setIdContainer(container.getId())
+                     .setIdContainer(Id.valueOf(container.getId()))
                      .setIdLocker(locker.getId())
                      .setPosition(locker.getPosition() == null ? 0 : locker.getPosition());
   }
@@ -198,7 +199,7 @@ public final class LockersRepository extends Repository<Locker> {
                                    CONTAINER_COMPOSITION.POSITION)
                            .from(CONTAINER_COMPOSITION)
                            .innerJoin(LOCKER).on(CONTAINER_COMPOSITION.ID_LOCKER.eq(LOCKER.ID))
-                           .where(CONTAINER_COMPOSITION.ID_CONTAINER.eq(container.getId())));
+                           .where(CONTAINER_COMPOSITION.ID_CONTAINER.eq(Id.valueOf(container.getId()))));
   }
 
 }

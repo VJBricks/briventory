@@ -51,6 +51,16 @@ final class Names {
   }
 
   /**
+   * Gives a name starting with a lower case letter, as the name of a parameter of the type of the same name.
+   *
+   * @param name a name, not empty.
+   * @return the name, its first letter in lower case.
+   */
+  static String decapitalize(final String name) {
+    return Character.toLowerCase(name.charAt(0)) + name.substring(1);
+  }
+
+  /**
    * Gives the candidate closest to a name, when it is close enough to be a misspelling of it: at most a third of the
    * length of the name apart (two for short names), in edit distance.
    *

@@ -16,6 +16,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -275,17 +276,21 @@ class ModelsBehaviourTest extends J5WithApplication {
     final SharedContainer shared = new SharedContainer(newType);
     assertEquals(List.of("idContainerType"), fields(shared.validate(null)));
 
+    assertNull(shared.getContainerType());
+    assertNull(shared.getIdContainerType());
+
     shared.setIdContainerType(ID);
     assertEquals(ID, shared.getIdContainerType());
     final ContainerType type = new ContainerType(OTHER_ID, "boxes", (short) 1, (short) 2, "%d");
     shared.setContainerType(type);
     assertEquals(OTHER_ID, shared.getIdContainerType());
     assertEquals(type, shared.getContainerType());
+    assertNull(shared.setIdContainerType(null).getIdContainerType());
     assertTrue(shared.setLockers(null).getLockers().isEmpty());
 
-    assertEquals(ID, new SharedContainer(ID, OTHER_ID).getId());
+    assertEquals(Id.of(ID), new SharedContainer(ID, OTHER_ID).getId());
     final PrivateContainer privateContainer = new PrivateContainer(ID, OTHER_ID, List.of(), ID);
-    assertEquals(OTHER_ID, privateContainer.setIdAccount(OTHER_ID).createRecord2(OFFLINE).getIdAccount());
+    assertEquals(OTHER_ID, privateContainer.setIdAccount(OTHER_ID).getIdAccount());
   }
 
 }

@@ -3,7 +3,7 @@ package ch.varani.vorm;
 import ch.varani.vorm.ItemTable.ItemRecord;
 import org.jooq.DSLContext;
 import org.jooq.Record;
-import org.jooq.Table;
+import org.jooq.SelectJoinStep;
 import org.jooq.impl.DSL;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -14,6 +14,7 @@ import org.junit.jupiter.api.TestInstance;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -136,6 +137,21 @@ class EntityRepositoryTest {
     assertThat(tags.findAll()).anyMatch(found -> found.id.equals(tag.id) && found.name.equals(tag.name));
   }
 
+  /**
+   * A {@link PersistenceListener} is told in the transaction of the write: after its row is written, before it is
+   * deleted.
+   */
+  @Test
+  @DisplayName("tells a listener after persisting and before deleting")
+  void tellsAListener() {
+    final Tag tag = new Tag(null, unique());
+
+    tags.persist(tag);
+    tags.delete(tag);
+
+    assertThat(tag.events).containsExactly("persisted:1", "deleting:1");
+  }
+
   /** A deleted item is no longer found. */
   @Test
   @DisplayName("deletes an entity")
@@ -249,23 +265,24 @@ class EntityRepositoryTest {
   }
 
   /** {@code ItemMapping} maps an {@link Item}, as the processor would generate it. */
-  private static final class ItemMapping implements EntityMapping<Item, ItemRecord> {
+  private static final class ItemMapping implements EntityMapping<Item> {
 
     /** {@inheritDoc} */
     @Override
-    public Table<ItemRecord> table() {
-      return ITEM;
+    public SelectJoinStep<Record> select(final DSLContext dslContext) {
+      return dslContext.select().from(ITEM);
     }
 
     /** {@inheritDoc} */
     @Override
-    public Item map(final Record row) {
+    public Item map(final Record row, final LoadingSession session) {
       return new Item(Id.of(row.get(ITEM.idField())), row.get(ITEM.nameField()), row.get(ITEM.noteField()));
     }
 
     /** {@inheritDoc} */
     @Override
-    public void write(final Item entity, final ItemRecord row) {
+    public void persist(final DSLContext dslContext, final Item entity) {
+      final ItemRecord row = dslContext.newRecord(ITEM);
       if (entity.id != null) {
         row.set(ITEM.idField(), entity.id.value());
       }
@@ -273,18 +290,20 @@ class EntityRepositoryTest {
       if (entity.note != null) {
         row.set(ITEM.noteField(), entity.note);
       }
+      row.merge();
+      entity.id = Id.of(row.get(ITEM.idField()));
     }
 
     /** {@inheritDoc} */
     @Override
-    public void refresh(final Item entity, final ItemRecord row) {
-      entity.id = Id.of(row.get(ITEM.idField()));
+    public void delete(final DSLContext dslContext, final Item entity) {
+      dslContext.deleteFrom(ITEM).where(ITEM.idField().eq(entity.id.value())).execute();
     }
 
   }
 
   /** {@code ItemRepository} reads and writes the items. */
-  private static final class ItemRepository extends EntityRepository<Item, ItemRecord> {
+  private static final class ItemRepository extends EntityRepository<Item> {
 
     /**
      * Creates the repository.
@@ -292,7 +311,7 @@ class EntityRepositoryTest {
      * @param context the access to the database.
      */
     ItemRepository(final PersistenceContext context) {
-      super(context, new ItemMapping());
+      super(context, new ItemMapping(), Finders.none());
     }
 
     /**
@@ -337,8 +356,11 @@ class EntityRepositoryTest {
 
   }
 
-  /** {@code Tag} is an entity of the table that validates nothing. */
-  private static final class Tag {
+  /** {@code Tag} is an entity of the table that validates nothing, and records the events of its persistence. */
+  private static final class Tag implements PersistenceListener {
+
+    /** The events told to the tag, with the number of tags of its name in the transaction at that moment. */
+    private final List<String> events = new ArrayList<>();
 
     /** The identifier, {@code null} until persisted. */
     private Id<Tag> id;
@@ -357,42 +379,57 @@ class EntityRepositoryTest {
       this.name = name;
     }
 
-  }
-
-  /** {@code TagMapping} maps a {@link Tag}, its note left to the database. */
-  private static final class TagMapping implements EntityMapping<Tag, ItemRecord> {
-
     /** {@inheritDoc} */
     @Override
-    public Table<ItemRecord> table() {
-      return ITEM;
+    public void afterPersist(final DSLContext dslContext) {
+      events.add("persisted:" + dslContext.fetchCount(ITEM, ITEM.nameField().eq(name)));
     }
 
     /** {@inheritDoc} */
     @Override
-    public Tag map(final Record row) {
+    public void beforeDelete(final DSLContext dslContext) {
+      events.add("deleting:" + dslContext.fetchCount(ITEM, ITEM.nameField().eq(name)));
+    }
+
+  }
+
+  /** {@code TagMapping} maps a {@link Tag}, its note left to the database. */
+  private static final class TagMapping implements EntityMapping<Tag> {
+
+    /** {@inheritDoc} */
+    @Override
+    public SelectJoinStep<Record> select(final DSLContext dslContext) {
+      return dslContext.select().from(ITEM);
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public Tag map(final Record row, final LoadingSession session) {
       return new Tag(Id.of(row.get(ITEM.idField())), row.get(ITEM.nameField()));
     }
 
     /** {@inheritDoc} */
     @Override
-    public void write(final Tag entity, final ItemRecord row) {
+    public void persist(final DSLContext dslContext, final Tag entity) {
+      final ItemRecord row = dslContext.newRecord(ITEM);
       if (entity.id != null) {
         row.set(ITEM.idField(), entity.id.value());
       }
       row.set(ITEM.nameField(), entity.name);
+      row.merge();
+      entity.id = Id.of(row.get(ITEM.idField()));
     }
 
     /** {@inheritDoc} */
     @Override
-    public void refresh(final Tag entity, final ItemRecord row) {
-      entity.id = Id.of(row.get(ITEM.idField()));
+    public void delete(final DSLContext dslContext, final Tag entity) {
+      dslContext.deleteFrom(ITEM).where(ITEM.idField().eq(entity.id.value())).execute();
     }
 
   }
 
   /** {@code TagRepository} reads and writes the tags. */
-  private static final class TagRepository extends EntityRepository<Tag, ItemRecord> {
+  private static final class TagRepository extends EntityRepository<Tag> {
 
     /**
      * Creates the repository.
@@ -400,7 +437,7 @@ class EntityRepositoryTest {
      * @param context the access to the database.
      */
     TagRepository(final PersistenceContext context) {
-      super(context, new TagMapping());
+      super(context, new TagMapping(), Finders.none());
     }
 
   }
