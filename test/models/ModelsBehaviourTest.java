@@ -104,7 +104,10 @@ class ModelsBehaviourTest extends J5WithApplication {
                                                                    size.getHeight()));
   }
 
-  /** Persisted accounts are equal by identifier; new ones by names and e-mail address. */
+  /**
+   * Persisted accounts are equal by identifier; new ones by names and e-mail address; equal accounts have the same
+   * hash code.
+   */
   @Test
   @DisplayName("Account: equality and hash code")
   void testAccountEquality() {
@@ -115,6 +118,7 @@ class ModelsBehaviourTest extends J5WithApplication {
     final Account newTwin = new Account("Ada", "Lovelace", "ada@example.org", null);
 
     assertEquals(first, same);
+    assertEquals(first.hashCode(), same.hashCode());
     assertNotEquals(first, other);
     assertNotEquals(first, newOne);
     assertNotEquals(newOne, first);
@@ -132,12 +136,15 @@ class ModelsBehaviourTest extends J5WithApplication {
     assertEquals("Ada Lovelace <ada@example.org> (administrator = true, locked = false)", account.toString());
   }
 
-  /** The colours source of an account is the one it is given, and none without identifier. */
+  /**
+   * The colours source an account prefers is the one it is given, and none (the default source of the application)
+   * without identifier.
+   */
   @Test
   @DisplayName("Account: colours source")
   void testAccountColorsSource() {
     final ColorsSource source = new ColorsSource(ID, "BrickLink", "https://www.bricklink.com");
-    final Account account = new Account(null, "Ada", "Lovelace", "ada@example.org", null).setColorSource(source);
+    final Account account = new Account("Ada", "Lovelace", "ada@example.org", null).setColorSource(source);
     assertEquals(ID, account.getIdColorSource());
     assertEquals(Optional.of(source), account.getColorsSource());
     assertFalse(new Account().setIdColorSource(null).getColorsSource().isPresent());
@@ -242,18 +249,30 @@ class ModelsBehaviourTest extends J5WithApplication {
     assertEquals(Optional.of(false), account.isAdministratorOptional());
   }
 
-  /** Two lockers are equal by identifier, size and position, and differ by any of them. */
+  /** Two lockers are equal by identifier, container, size and position, and differ by any of them. */
   @Test
   @DisplayName("Locker: equality")
   void testLockerEquality() {
-    final Locker locker = new Locker(ID, ID, (short) 1);
+    final Locker locker = new Locker(ID, ID, ID, (short) 1);
 
     assertEquals(locker, locker);
-    assertEquals(locker, new Locker(ID, ID, (short) 1));
+    assertEquals(locker, new Locker(ID, ID, ID, (short) 1));
+    assertEquals(locker.hashCode(), new Locker(ID, ID, ID, (short) 1).hashCode());
     assertNotEquals(locker, "a locker");
-    assertNotEquals(locker, new Locker(OTHER_ID, ID, (short) 1));
-    assertNotEquals(locker, new Locker(ID, OTHER_ID, (short) 1));
-    assertNotEquals(locker, new Locker(ID, ID, (short) 2));
+    assertNotEquals(locker, new Locker(OTHER_ID, ID, ID, (short) 1));
+    assertNotEquals(locker, new Locker(ID, OTHER_ID, ID, (short) 1));
+    assertNotEquals(locker, new Locker(ID, ID, OTHER_ID, (short) 1));
+    assertNotEquals(locker, new Locker(ID, ID, ID, (short) 2));
+  }
+
+  /** A locker keeps the container its container gives it. */
+  @Test
+  @DisplayName("Locker: container")
+  void testLockerContainer() {
+    final Locker locker = new Locker();
+    assertNull(locker.getIdContainer());
+    locker.setIdContainer(ID);
+    assertEquals(ID, locker.getIdContainer());
   }
 
   /** The identifier of a container type is kept once the database generated it. */

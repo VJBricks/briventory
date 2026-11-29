@@ -11,6 +11,7 @@ import javax.annotation.Nonnull;
 import javax.annotation.processing.Generated;
 
 import jooq.tables.Account;
+import jooq.tables.AccountColorSource;
 import jooq.tables.Administrator;
 import jooq.tables.AllowedItemTypes;
 import jooq.tables.BricklinkTokens;
@@ -19,12 +20,8 @@ import jooq.tables.Color;
 import jooq.tables.ColorInfo;
 import jooq.tables.ColorSource;
 import jooq.tables.Configuration;
-import jooq.tables.Constants;
 import jooq.tables.Container;
-import jooq.tables.ContainerComposition;
 import jooq.tables.ContainerType;
-import jooq.tables.ItemSubType;
-import jooq.tables.ItemType;
 import jooq.tables.LockedAccount;
 import jooq.tables.Locker;
 import jooq.tables.LockerSize;
@@ -52,7 +49,7 @@ import org.jooq.impl.SchemaImpl;
 @SuppressWarnings({ "all", "unchecked", "rawtypes", "this-escape" })
 public class Public extends SchemaImpl {
 
-    private static final long serialVersionUID = -814527435;
+    private static final long serialVersionUID = 357426815;
 
     /**
      * The reference instance of <code>public</code>
@@ -60,112 +57,117 @@ public class Public extends SchemaImpl {
     public static final Public PUBLIC = new Public();
 
     /**
-     * The table <code>public.account</code>.
+     * An account of a user of Briventory.
      */
     public final Account ACCOUNT = Account.ACCOUNT;
 
     /**
-     * The table <code>public.administrator</code>.
+     * Deported attribute of account: the source of colours the account prefers.
+     * An account without a row here uses the default source of the
+     * configuration of the application.
+     */
+    public final AccountColorSource ACCOUNT_COLOR_SOURCE = AccountColorSource.ACCOUNT_COLOR_SOURCE;
+
+    /**
+     * Deported attribute of account: the account administers Briventory. At
+     * least one administrator is never locked (trg_has_administrator).
      */
     public final Administrator ADMINISTRATOR = Administrator.ADMINISTRATOR;
 
     /**
-     * The table <code>public.allowed_item_types</code>.
+     * The types of items the containers of a type accept.
      */
     public final AllowedItemTypes ALLOWED_ITEM_TYPES = AllowedItemTypes.ALLOWED_ITEM_TYPES;
 
     /**
-     * The table <code>public.bricklink_tokens</code>.
+     * Deported attribute of account: the credentials of the account at
+     * BrickLink.
      */
     public final BricklinkTokens BRICKLINK_TOKENS = BricklinkTokens.BRICKLINK_TOKENS;
 
     /**
-     * The table <code>public.brickset_tokens</code>.
+     * Deported attribute of account: the credentials of the account at
+     * BrickSet.
      */
     public final BricksetTokens BRICKSET_TOKENS = BricksetTokens.BRICKSET_TOKENS;
 
     /**
-     * The table <code>public.color</code>.
+     * A colour, known through the colour information of one or more sources
+     * (color_info).
      */
     public final Color COLOR = Color.COLOR;
 
     /**
-     * The table <code>public.color_info</code>.
+     * A colour as a source knows it: its name and its identifier in the source,
+     * each unique per source, and its components.
      */
     public final ColorInfo COLOR_INFO = ColorInfo.COLOR_INFO;
 
     /**
-     * The table <code>public.color_source</code>.
+     * A source of information on colours and items (BrickLink, Rebrickable...).
+     * The default source of the application is set in its configuration
+     * (briventory.colors.default-source, by name); an account may prefer
+     * another one (account_color_source).
      */
     public final ColorSource COLOR_SOURCE = ColorSource.COLOR_SOURCE;
 
     /**
-     * The table <code>public.configuration</code>.
+     * The configuration of the database: a single row
+     * (unique_configuration_single_row).
      */
     public final Configuration CONFIGURATION = Configuration.CONFIGURATION;
 
     /**
-     * The table <code>public.constants</code>.
-     */
-    public final Constants CONSTANTS = Constants.CONSTANTS;
-
-    /**
-     * The table <code>public.container</code>.
+     * A physical piece of storage (a cabinet of drawers, a box...), of a type,
+     * holding between min_lockers and max_lockers lockers
+     * (trg_container_lockers). Abstract: exactly one of private_container and
+     * shared_container (partition kind, trg_inheritance_group_container_kind).
      */
     public final Container CONTAINER = Container.CONTAINER;
 
     /**
-     * The table <code>public.container_composition</code>.
-     */
-    public final ContainerComposition CONTAINER_COMPOSITION = ContainerComposition.CONTAINER_COMPOSITION;
-
-    /**
-     * The table <code>public.container_type</code>.
+     * A type of container (a cabinet of drawers, a box...): the number of
+     * lockers its containers hold, the format of their number, the types of
+     * items they accept.
      */
     public final ContainerType CONTAINER_TYPE = ContainerType.CONTAINER_TYPE;
 
     /**
-     * The table <code>public.item_sub_type</code>.
-     */
-    public final ItemSubType ITEM_SUB_TYPE = ItemSubType.ITEM_SUB_TYPE;
-
-    /**
-     * item_type is considered as a table of constants, there is not sequence.
-     */
-    public final ItemType ITEM_TYPE = ItemType.ITEM_TYPE;
-
-    /**
-     * The table <code>public.locked_account</code>.
+     * Deported attribute of account: the account is locked and cannot sign in.
      */
     public final LockedAccount LOCKED_ACCOUNT = LockedAccount.LOCKED_ACCOUNT;
 
     /**
-     * The table <code>public.locker</code>.
+     * A compartment of a container (a drawer, a box...), of a size. A locker
+     * never exists without its container.
      */
     public final Locker LOCKER = Locker.LOCKER;
 
     /**
-     * The table <code>public.locker_size</code>.
+     * A size of locker, unique by its dimensions, in studs.
      */
     public final LockerSize LOCKER_SIZE = LockerSize.LOCKER_SIZE;
 
     /**
-     * The table <code>public.private_container</code>.
+     * Subtype of container: only the account given may use the parts it holds.
+     * Selling parts is a matter of the sellable lots, not of the kind of
+     * container.
      */
     public final PrivateContainer PRIVATE_CONTAINER = PrivateContainer.PRIVATE_CONTAINER;
 
     /**
-     * The table <code>public.rebrickable_tokens</code>.
+     * Deported attribute of account: the credentials of the account at
+     * Rebrickable.
      */
     public final RebrickableTokens REBRICKABLE_TOKENS = RebrickableTokens.REBRICKABLE_TOKENS;
 
     /**
-     * The table <code>public.rgba</code>.
+     * A colour as its red, green, blue and alpha components, unique.
      */
     public final Rgba RGBA = Rgba.RGBA;
 
     /**
-     * The table <code>public.shared_container</code>.
+     * Subtype of container: every account may use the parts it holds.
      */
     public final SharedContainer SHARED_CONTAINER = SharedContainer.SHARED_CONTAINER;
 
@@ -206,6 +208,7 @@ public class Public extends SchemaImpl {
     public final List<Table<?>> getTables() {
         return Arrays.asList(
             Account.ACCOUNT,
+            AccountColorSource.ACCOUNT_COLOR_SOURCE,
             Administrator.ADMINISTRATOR,
             AllowedItemTypes.ALLOWED_ITEM_TYPES,
             BricklinkTokens.BRICKLINK_TOKENS,
@@ -214,12 +217,8 @@ public class Public extends SchemaImpl {
             ColorInfo.COLOR_INFO,
             ColorSource.COLOR_SOURCE,
             Configuration.CONFIGURATION,
-            Constants.CONSTANTS,
             Container.CONTAINER,
-            ContainerComposition.CONTAINER_COMPOSITION,
             ContainerType.CONTAINER_TYPE,
-            ItemSubType.ITEM_SUB_TYPE,
-            ItemType.ITEM_TYPE,
             LockedAccount.LOCKED_ACCOUNT,
             Locker.LOCKER,
             LockerSize.LOCKER_SIZE,

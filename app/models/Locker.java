@@ -17,7 +17,9 @@ import static jooq.Tables.LOCKER;
 
 /**
  * The {@code Locker} class is the representation of the table {@code locker} in the <em>Briventory</em> database: a
- * single compartment of a {@link Container} (a drawer, a box...), of a given {@link LockerSize}.
+ * single compartment of a {@link Container} (a drawer, a box...), of a given {@link LockerSize}. A locker never exists
+ * without its container: it is written by the lockers of its container ({@link repositories.LockersRepository}),
+ * which give it its container.
  */
 public final class Locker extends Model implements
     PersistableModel1<Locker, LockerRecord>,
@@ -30,12 +32,15 @@ public final class Locker extends Model implements
   /** The identifier of this {@link Locker}. */
   private Long id;
 
+  /** The identifier of the {@link Container} of this locker, {@code null} until the container gives it. */
+  private Long idContainer;
+
   /** The {@link ModelLoader} that will handle the instance of {@link LockerSize}. */
   private final ModelLoader<Long, LockerSize> lockerSizeLoader =
       RepositoriesHandler.of(LockerSizesRepository.class)
                          .createModelLoader();
 
-  /** The position of the locker in its container. */
+  /** The position of the locker in its container, from {@code 0}; {@code null} lets its container place it. */
   private Short position;
 
   // *******************************************************************************************************************
@@ -49,11 +54,13 @@ public final class Locker extends Model implements
    * Creates an instance of {@link Locker}.
    *
    * @param id the identifier.
+   * @param idContainer the identifier of the {@link Container}.
    * @param idLockerSize the identifier of the {@link LockerSize}.
    * @param position the position of the locker in its container.
    */
-  public Locker(final long id, final long idLockerSize, final short position) {
+  public Locker(final long id, final long idContainer, final long idLockerSize, final short position) {
     this.id = id;
+    this.idContainer = idContainer;
     lockerSizeLoader.setKey(idLockerSize);
     this.position = position;
   }
@@ -65,7 +72,9 @@ public final class Locker extends Model implements
   @Override
   public LockerRecord createRecord1(final DSLContext dslContext) {
     final LockerRecord lockerRecord = dslContext.newRecord(LOCKER);
-    lockerRecord.setIdLockerSize(lockerSizeLoader.getKey());
+    lockerRecord.setIdContainer(idContainer)
+                .setIdLockerSize(lockerSizeLoader.getKey())
+                .setPosition(position);
     // A new locker leaves its identifier to the database (bigserial): an explicit NULL would be inserted as is.
     if (id != null) {
       lockerRecord.setId(id);
@@ -97,12 +106,12 @@ public final class Locker extends Model implements
   // *******************************************************************************************************************
 
   /**
-   * Two lockers are equal when they have the same identifier, size and position: the lockers loader of a container
-   * compares the lockers it holds with those of the database to know whether they changed.
+   * Two lockers are equal when they have the same identifier, container, size and position: the lockers loader of a
+   * container compares the lockers it holds with those of the database to know whether they changed.
    *
    * @param o the object to compare with.
    *
-   * @return {@code true} if {@code o} is a {@link Locker} with the same identifier, size and position.
+   * @return {@code true} if {@code o} is a {@link Locker} with the same identifier, container, size and position.
    */
   @Override
   public boolean equals(final Object o) {
@@ -113,14 +122,17 @@ public final class Locker extends Model implements
       return false;
     }
     return Objects.equals(id, other.id)
+           && Objects.equals(idContainer, other.idContainer)
            && Objects.equals(getIdLockerSize(), other.getIdLockerSize())
            && Objects.equals(position, other.position);
   }
 
-  /** @return the hash code of the identifier, size and position, consistent with {@link #equals(Object)}. */
+  /**
+   * @return the hash code of the identifier, container, size and position, consistent with {@link #equals(Object)}.
+   */
   @Override
   public int hashCode() {
-    return Objects.hash(id, getIdLockerSize(), position);
+    return Objects.hash(id, idContainer, getIdLockerSize(), position);
   }
 
   /** @return the identifier, {@code null} until this locker is persisted. */
@@ -128,12 +140,30 @@ public final class Locker extends Model implements
     return id;
   }
 
+  /** @return the identifier of the {@link Container} of this locker, {@code null} until its container gives it. */
+  public Long getIdContainer() {
+    return idContainer;
+  }
+
+  /**
+   * Sets the identifier of the {@link Container} of this locker: only its container does it, when it writes its
+   * lockers ({@link repositories.LockersRepository}).
+   *
+   * @param idContainer the identifier of the {@link Container}.
+   */
+  public void setIdContainer(final Long idContainer) {
+    this.idContainer = idContainer;
+  }
+
   /** @return the identifier of the {@link LockerSize} of this locker. */
   public Long getIdLockerSize() {
     return lockerSizeLoader.getKey();
   }
 
-  /** @return the position of this locker in its container. */
+  /**
+   * @return the position of this locker in its container, {@code null} until it is given or its container places
+   * it.
+   */
   public Short getPosition() {
     return position;
   }

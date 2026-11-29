@@ -1,6 +1,7 @@
 package models;
 
 import ch.varani.vorm.Id;
+import jupiter.CommitRefusals;
 import jupiter.J5WithApplication;
 import jupiter.TestResources;
 import org.junit.jupiter.api.AfterEach;
@@ -31,9 +32,10 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Integration tests of the lockers of a {@link Container}: their persistence with their position
- * ({@code container_composition}), the removal of one of them, the deletion of a container holding lockers, and the
- * search of containers by {@link ContainersRepository#findAll(Account, boolean, boolean, Long, Long)}.
+ * Integration tests of the lockers of a {@link Container}: their persistence with their container and their position
+ * ({@code locker}), the removal of one of them, the refusal of a container without locker, the deletion of a
+ * container holding lockers, and the search of containers by
+ * {@link ContainersRepository#findAll(Account, boolean, boolean, Long, Long)}.
  * <p>The tests run against the shared Play application and the PostgreSQL database of the test configuration (see
  * {@link J5WithApplication}). Each test persists a {@link ContainerType} and a {@link LockerSize} of its own, with
  * random dimensions, and only judges and deletes the containers of that type: the tests are independent and may run
@@ -68,6 +70,8 @@ class ContainerLockersTest extends J5WithApplication {
   private ContainerType containerType;
   /** The {@link LockerSize} of the lockers created by the current test. */
   private LockerSize lockerSize;
+  /** The other sizes of lockers created by the current test, deleted after its containers. */
+  private final List<LockerSize> otherSizes = new LinkedList<>();
 
   /** Injects the repositories, and persists the {@link ContainerType} and the {@link LockerSize} of the test. */
   @BeforeEach
@@ -85,10 +89,11 @@ class ContainerLockersTest extends J5WithApplication {
     lockerSizesRepository.persist(lockerSize);
   }
 
-  /** Deletes the containers of the type of the test (with their lockers), then the locker size and the type. */
+  /** Deletes the containers of the type of the test (with their lockers), then the locker sizes and the type. */
   @AfterEach
   void tearDown() {
     ownContainers(containersRepository.findAll()).forEach(containersRepository::delete);
+    otherSizes.forEach(lockerSizesRepository::delete);
     lockerSizesRepository.delete(lockerSize);
     containerTypesRepository.delete(containerType);
   }
@@ -120,8 +125,20 @@ class ContainerLockersTest extends J5WithApplication {
    * @return the new {@link Locker}, not persisted.
    */
   private Locker newLocker(final short position) {
+    return newLocker(position, lockerSize);
+  }
+
+  /**
+   * Creates a locker of the given size.
+   *
+   * @param position the position of the locker in its container.
+   * @param size the {@link LockerSize} of the locker.
+   *
+   * @return the new {@link Locker}, not persisted.
+   */
+  private static Locker newLocker(final short position, final LockerSize size) {
     final Locker locker = new Locker();
-    locker.setIdLockerSize(Id.valueOf(lockerSize.getId()));
+    locker.setIdLockerSize(Id.valueOf(size.getId()));
     locker.setPosition(position);
     return locker;
   }
@@ -230,17 +247,30 @@ class ContainerLockersTest extends J5WithApplication {
                                         .sum());
   }
 
-  /** Removing every locker of a container leaves it empty. */
+  /**
+   * Removing every locker of a container is refused at the commit ({@code trg_container_lockers}, its type requiring
+   * one at least): the container keeps its locker.
+   */
   @Test
-  @DisplayName("Removing every locker leaves the container empty")
+  @DisplayName("Removing every locker is refused")
   void removingEveryLocker() {
     final SharedContainer container = persistSharedContainer(List.of(newLocker(FIRST_POSITION)));
     final SharedContainer reloaded = reload(container.getId());
 
     reloaded.setLockers(new LinkedList<>());
-    sharedContainersRepository.persist(reloaded);
+    CommitRefusals.assertRefused(CommitRefusals.CHECK_VIOLATION, "trg_container_lockers",
+                                 () -> sharedContainersRepository.persist(reloaded));
 
-    assertTrue(reload(container.getId()).getLockers().isEmpty());
+    assertEquals(1, reload(container.getId()).getLockers().size());
+  }
+
+  /** A container persisted without locker is refused at the commit, its type requiring one at least. */
+  @Test
+  @DisplayName("A container without locker is refused")
+  void containerWithoutLockerIsRefused() {
+    CommitRefusals.assertRefused(CommitRefusals.CHECK_VIOLATION, "trg_container_lockers",
+                                 () -> persistSharedContainer(List.of()));
+    assertTrue(ownContainers(containersRepository.findAll()).isEmpty());
   }
 
   /** A locker given without position is placed at the default position, {@code 0}, and found by its identifier. */
@@ -278,7 +308,7 @@ class ContainerLockersTest extends J5WithApplication {
   @Test
   @DisplayName("The list of containers shows the name of their type")
   void containersListShowsTheirType() {
-    final SharedContainer container = persistSharedContainer(List.of());
+    final SharedContainer container = persistSharedContainer(List.of(newLocker(FIRST_POSITION)));
     final List<Container> own = ownContainers(Container.getAll());
     assertEquals(1, own.stream().filter(c -> c.getId().equals(container.getId())).count());
 
@@ -287,11 +317,11 @@ class ContainerLockersTest extends J5WithApplication {
     assertTrue(html.contains(containerType.getName()), "the name of the type is shown");
   }
 
-  /** The search without filter lists a container without lockers, once. */
+  /** The search without filter lists a container whatever the size of its lockers, once. */
   @Test
-  @DisplayName("The search lists a container without lockers")
+  @DisplayName("The search without filter lists a container whatever the size of its lockers")
   void searchListsAContainerWithoutLockers() {
-    final SharedContainer container = persistSharedContainer(List.of());
+    final SharedContainer container = persistSharedContainer(List.of(newLocker(FIRST_POSITION, persistOtherSize())));
     final List<Container> found = search(null);
     assertEquals(1, found.stream().filter(c -> c.getId().equals(container.getId())).count());
   }
@@ -311,11 +341,24 @@ class ContainerLockersTest extends J5WithApplication {
   @DisplayName("The search by locker size keeps the containers holding that size")
   void searchByLockerSize() {
     final SharedContainer withLocker = persistSharedContainer(List.of(newLocker(FIRST_POSITION)));
-    final SharedContainer withoutLocker = persistSharedContainer(List.of());
+    final SharedContainer otherSize = persistSharedContainer(List.of(newLocker(FIRST_POSITION, persistOtherSize())));
 
     final List<Container> found = search(Id.valueOf(lockerSize.getId()));
     assertEquals(1, found.stream().filter(c -> c.getId().equals(withLocker.getId())).count());
-    assertTrue(found.stream().noneMatch(c -> c.getId().equals(withoutLocker.getId())));
+    assertTrue(found.stream().noneMatch(c -> c.getId().equals(otherSize.getId())));
+  }
+
+  /**
+   * Persists another {@link LockerSize}, deleted by {@link #tearDown()} once the containers of the test are.
+   *
+   * @return the persisted size.
+   */
+  private LockerSize persistOtherSize() {
+    final LockerSize otherSize = new LockerSize("ContainerLockersTest " + UUID.randomUUID(), randomDimension(),
+                                                randomDimension(), randomDimension());
+    lockerSizesRepository.persist(otherSize);
+    otherSizes.add(otherSize);
+    return otherSize;
   }
 
   /**

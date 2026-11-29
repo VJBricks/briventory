@@ -26,7 +26,7 @@ docker run -d --name briventory-pg -p 5432:5432 \
 which the application stays in maintenance mode.
 
 An existing database is upgraded by hand with the patch files, in order, e.g.
-`psql -v ON_ERROR_STOP=1 -h localhost -U briventory -d briventory-dev -f conf/database/0.1.0-0.2.0.patch.sql`; the
+`psql -v ON_ERROR_STOP=1 -h localhost -U briventory -d briventory-dev -f conf/database/0.2.0-0.3.0.patch.sql`; the
 application stays in maintenance mode while its major version differs from the `databaseVersion` of `build.sbt`.
 
 ## Commands

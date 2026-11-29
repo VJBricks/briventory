@@ -3,7 +3,6 @@ package models;
 import ch.varani.vorm.Column;
 import ch.varani.vorm.Entity;
 import ch.varani.vorm.Id;
-import ch.varani.vorm.OptionalRef;
 import ch.varani.vorm.PersistenceListener;
 import ch.varani.vorm.PrimaryKey;
 import ch.varani.vorm.Ref;
@@ -46,11 +45,11 @@ public abstract sealed class Container
   @Column
   private Id<Container> id;
   /**
-   * The {@link ContainerType} of the container, empty until it is given. The column is nullable in the schema, the
-   * type being required by {@link #validate(DSLContext)} only.
+   * The {@link ContainerType} of the container, {@code null} until it is given: a container always has a type in the
+   * database ({@code NOT NULL}), which {@link #validate(DSLContext)} checks before it is written.
    */
   @Column(Columns.ID_CONTAINER_TYPE)
-  private OptionalRef<ContainerType> type = OptionalRef.empty();
+  private Ref<ContainerType> type;
   /** The {@link ManyModelsLoader} instance to retrieve the associated {@link Locker} instances. */
   @SuppressWarnings("this-escape")
   private final ManyModelsLoader<Container, Locker> lockersLoader =
@@ -76,7 +75,7 @@ public abstract sealed class Container
    */
   protected Container(final long id, final long idContainerType, final List<Locker> lockers) {
     this.id = Id.of(id);
-    this.type = OptionalRef.of(Ref.of(Id.of(idContainerType)));
+    this.type = Ref.of(Id.of(idContainerType));
     if (lockers != null) {
       lockersLoader.setValue(lockers);
     }
@@ -108,7 +107,7 @@ public abstract sealed class Container
 
   /**
    * Persists the lockers of this container, once its rows are written: the lockers removed from the container are
-   * deleted, the others are persisted with their position ({@code container_composition}). Nothing is done when the
+   * deleted, the others are persisted with their position. Nothing is done when the
    * lockers have not been loaded or set.
    *
    * @param dslContext the {@link DSLContext} of the transaction.
@@ -119,8 +118,8 @@ public abstract sealed class Container
   }
 
   /**
-   * Deletes the lockers of this container, and their position, before the container itself: the foreign keys of
-   * {@code container_composition} would refuse the deletion otherwise.
+   * Deletes the lockers of this container before the container itself: the foreign key of {@code locker} would refuse
+   * the deletion otherwise.
    *
    * @param dslContext the {@link DSLContext} of the transaction.
    */
@@ -138,7 +137,7 @@ public abstract sealed class Container
   @Override
   public List<ValidationError> validate(final DSLContext dslContext) {
     final List<ValidationError> errors = new LinkedList<>();
-    if (!type.isPresent()) {
+    if (type == null) {
       errors.add(new ValidationError("idContainerType", "container.error.containerType.missing"));
     }
     return errors;
@@ -162,8 +161,8 @@ public abstract sealed class Container
     this.id = id;
   }
 
-  /** @return the reference to the {@link ContainerType}, empty until it is given. */
-  public OptionalRef<ContainerType> getType() {
+  /** @return the reference to the {@link ContainerType}, {@code null} until it is given. */
+  public Ref<ContainerType> getType() {
     return type;
   }
 
@@ -172,18 +171,18 @@ public abstract sealed class Container
    *
    * @param type the reference.
    */
-  void setType(final OptionalRef<ContainerType> type) {
+  void setType(final Ref<ContainerType> type) {
     this.type = type;
   }
 
   /** @return the identifier of the {@link ContainerType}, or {@code null}. */
   public Long getIdContainerType() {
-    return OptionalRef.valueOf(type);
+    return Ref.valueOf(type);
   }
 
   /** @return the {@link ContainerType} instance, loaded on the first call, or {@code null}. */
   public ContainerType getContainerType() {
-    return type.get().orElse(null);
+    return type == null ? null : type.get();
   }
 
   /**
@@ -196,7 +195,7 @@ public abstract sealed class Container
    */
   @SuppressWarnings("unchecked")
   public final <C extends Container> C setIdContainerType(final Long idContainerType) {
-    type = idContainerType == null ? OptionalRef.empty() : OptionalRef.of(Ref.of(Id.of(idContainerType)));
+    type = idContainerType == null ? null : Ref.of(Id.of(idContainerType));
     return (C) this;
   }
 
@@ -210,8 +209,7 @@ public abstract sealed class Container
    */
   @SuppressWarnings("unchecked")
   public final <C extends Container> C setContainerType(final ContainerType containerType) {
-    type = containerType.getId() == null ? OptionalRef.empty()
-                                         : OptionalRef.of(Ref.to(containerType.getId(), containerType));
+    type = containerType.getId() == null ? null : Ref.to(containerType.getId(), containerType);
     return (C) this;
   }
 

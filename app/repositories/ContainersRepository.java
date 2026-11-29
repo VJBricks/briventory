@@ -11,7 +11,6 @@ import javax.inject.Singleton;
 import java.util.List;
 
 import static jooq.Tables.CONTAINER;
-import static jooq.Tables.CONTAINER_COMPOSITION;
 import static jooq.Tables.LOCKER;
 import static jooq.Tables.PRIVATE_CONTAINER;
 import static jooq.Tables.SHARED_CONTAINER;
@@ -70,7 +69,7 @@ public final class ContainersRepository extends ContainersRepositoryBase {
 
   /**
    * The condition keeping the containers that hold a locker of the given size, written as an {@code EXISTS}: a join on
-   * the lockers would drop the containers without lockers and list the others once per locker.
+   * the lockers would list the containers once per locker.
    *
    * @param idLockerSize the identifier of the {@link models.LockerSize}, or {@code null} to keep every container.
    *
@@ -80,9 +79,8 @@ public final class ContainersRepository extends ContainersRepositoryBase {
     if (idLockerSize == null) {
       return noCondition();
     }
-    return DSL.exists(selectOne().from(CONTAINER_COMPOSITION)
-                             .innerJoin(LOCKER).on(CONTAINER_COMPOSITION.ID_LOCKER.eq(LOCKER.ID))
-                             .where(CONTAINER_COMPOSITION.ID_CONTAINER.eq(CONTAINER.ID))
+    return DSL.exists(selectOne().from(LOCKER)
+                             .where(LOCKER.ID_CONTAINER.eq(CONTAINER.ID))
                              .and(LOCKER.ID_LOCKER_SIZE.eq(idLockerSize)));
   }
 
@@ -95,7 +93,7 @@ public final class ContainersRepository extends ContainersRepositoryBase {
    * {@code false}.
    * @param idContainerType the identifier of the {@link models.ContainerType} to match, or {@code null} for any type.
    * @param idLockerSize the identifier of the {@link models.LockerSize} that a locker of the container must have, or
-   * {@code null} for any size (the containers without lockers included).
+   * {@code null} for any size.
    *
    * @return the {@link List} of matching {@link Container} instances, without their lockers.
    */

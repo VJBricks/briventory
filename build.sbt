@@ -13,7 +13,7 @@ version := "0.1.0-SNAPSHOT"
 /* The database schema version this application works with (the database_revision of the configuration table). */
 lazy val databaseVersion = SettingKey[String]("databaseVersion", "The compatible database version.")
   .withRank(KeyRanks.Invisible)
-databaseVersion := "0.2.0"
+databaseVersion := "0.3.0"
 
 /* Every measured line, instruction, branch, method and class is covered (AGENTS.md, section 8.1): the thresholds of
    the application and of vORM are at 100 %, and a change that leaves code uncovered fails the build. */

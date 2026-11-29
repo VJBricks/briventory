@@ -42,7 +42,6 @@ public final class Account
   /** the {@link Mapper} that will create an instance of {@link Account} from an instance of {@link AccountRecord}. */
   public static final Mapper<AccountRecord, Account> ACCOUNT_MAPPER =
       accountRecord -> new Account(accountRecord.getId(),
-                                   accountRecord.getIdColorSource(),
                                    accountRecord.getFirstname(),
                                    accountRecord.getLastname(),
                                    accountRecord.getEmail(),
@@ -59,7 +58,14 @@ public final class Account
   // *******************************************************************************************************************
   /** The database identifier. */
   private Long id;
-  /** The foreign key identifier of the {@link ColorsSource}. */
+  /**
+   * The identifier of the {@link ColorsSource} this account prefers (deported attribute {@code account_color_source}),
+   * {@code null} when it uses the default source of the application.
+   */
+  private final RecordLoader<Account, Long> colorSourceLoader =
+      RepositoriesHandler.of(AccountsRepository.class)
+                         .createColorSourceLoader(this);
+  /** The {@link ColorsSource} this account prefers, loaded from the identifier of {@link #colorSourceLoader}. */
   private final OptionalModelLoader<Long, ColorsSource> colorsSourceLazyLoader =
       RepositoriesHandler.of(ColorsSourcesRepository.class)
                          .createOptionalModelLoader();
@@ -122,22 +128,6 @@ public final class Account
   /**
    * Creates a new {@link Account} instance.
    *
-   * @param idColorSource the identifier of the {@link ColorsSource}. It can be {@code null} if this account has no
-   * default color source attached to it.
-   * @param firstname the first name.
-   * @param lastname the last name.
-   * @param email the email address.
-   * @param password the hashed password.
-   */
-  public Account(final Long idColorSource, final String firstname, final String lastname, final String email,
-                 final String password) {
-    this(firstname, lastname, email, password);
-    colorsSourceLazyLoader.setKey(idColorSource);
-  }
-
-  /**
-   * Creates a new {@link Account} instance.
-   *
    * @param firstname the first name.
    * @param lastname the last name.
    * @param email the email address.
@@ -154,16 +144,14 @@ public final class Account
    * Creates a new {@link Account} instance.
    *
    * @param id the identifier.
-   * @param idColorSource the identifier of the {@link ColorsSource}. It can be {@code null} if this account has no
-   * default color source attached to it.
    * @param firstname the first name.
    * @param lastname the last name.
    * @param email the email address.
    * @param password the hashed password.
    */
-  private Account(final Long id, final Long idColorSource, final String firstname, final String lastname,
-                  final String email, final String password) {
-    this(idColorSource, firstname, lastname, email, password);
+  private Account(final Long id, final String firstname, final String lastname, final String email,
+                  final String password) {
+    this(firstname, lastname, email, password);
     this.id = id;
   }
 
@@ -182,15 +170,16 @@ public final class Account
                          isLocked());
   }
 
-  /** {@inheritDoc} */
+  /**
+   * @return the hash code consistent with {@link #equals(Object)}: of the identifier for a persisted account, of the
+   * names and the e-mail address for a new one.
+   */
   @Override
   public int hashCode() {
-    return Objects.hash(getId(),
-                        getEmail(),
-                        getFirstname(),
-                        getLastname(),
-                        getPassword(),
-                        getIdColorSource());
+    if (id != null) {
+      return id.hashCode();
+    }
+    return Objects.hash(firstname, lastname, email);
   }
 
   /** {@inheritDoc} */
@@ -232,6 +221,7 @@ public final class Account
   public List<Action> getPostPersistenceActions(final DSLContext dslContext) {
     final List<Action> actions = new LinkedList<>();
 
+    actions.addAll(ModelActions.fromLazyLoader(dslContext, colorSourceLoader));
     actions.addAll(ModelActions.fromLazyLoader(dslContext, administratorLoader));
     actions.addAll(ModelActions.fromLazyLoader(dslContext, isLockedLoader));
     actions.addAll(ModelActions.fromLazyLoader(dslContext, brickLinkTokensLoader));
@@ -254,7 +244,6 @@ public final class Account
     accountRecord.setFirstname(firstname)
                  .setLastname(lastname)
                  .setEmail(email)
-                 .setIdColorSource(colorsSourceLazyLoader.getKey())
                  .setPassword(password);
     if (id != null) {
       accountRecord.setId(id);
@@ -316,40 +305,46 @@ public final class Account
   }
 
   /**
-   * Sets the {@link ColorsSource}.
+   * Sets the {@link ColorsSource} this account prefers.
    *
-   * @param idColorSource the identifier of the {@link ColorsSource}.
+   * @param idColorSource the identifier of the {@link ColorsSource}, or {@code null} for the default source of the
+   * application.
    *
    * @return this instance.
    */
   public Account setIdColorSource(final Long idColorSource) {
+    colorSourceLoader.setValue(idColorSource);
     colorsSourceLazyLoader.setKey(idColorSource);
     return this;
   }
 
   /**
-   * Sets the {@link ColorsSource}.
+   * Sets the {@link ColorsSource} this account prefers.
    *
-   * @param colorSource the {@link ColorsSource} instance.
+   * @param colorSource the {@link ColorsSource} instance, persisted.
    *
    * @return this instance.
    */
   public Account setColorSource(final ColorsSource colorSource) {
-    colorsSourceLazyLoader.setKey(Id.valueOf(colorSource.getId()));
-    colorsSourceLazyLoader.setValue(Optional.ofNullable(colorSource));
+    setIdColorSource(Id.valueOf(colorSource.getId()));
+    colorsSourceLazyLoader.setValue(Optional.of(colorSource));
     return this;
   }
 
-  /** @return the identifier of the {@link ColorsSource}. */
+  /**
+   * @return the identifier of the {@link ColorsSource} this account prefers, read on the first call; {@code null} when
+   * it uses the default source of the application.
+   */
   public Long getIdColorSource() {
-    return colorsSourceLazyLoader.getKey();
+    return colorSourceLoader.getValue();
   }
 
   /**
-   * @return the {@link ColorsSource} of this account, empty if it has none (a loader without key, as for a new
-   * account, gives {@code null}, which the getters of this class never return).
+   * @return the {@link ColorsSource} this account prefers, empty when it uses the default source of the application
+   * (a loader without key gives {@code null}, which the getters of this class never return).
    */
   public Optional<ColorsSource> getColorsSource() {
+    colorsSourceLazyLoader.setKey(getIdColorSource());
     return Objects.requireNonNullElse(colorsSourceLazyLoader.getValue(), Optional.empty());
   }
 

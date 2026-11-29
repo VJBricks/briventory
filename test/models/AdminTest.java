@@ -1,8 +1,8 @@
 package models;
 
+import jupiter.CommitRefusals;
 import jupiter.J5WithApplication;
 import jupiter.TestResources;
-import org.jooq.exception.DataAccessException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -280,15 +280,15 @@ class AdminTest extends J5WithApplication {
   }
 
   /**
-   * Deleting every administrator at once is refused by the database with a {@link DataAccessException}, the last active
-   * administrator being protected.
+   * Deleting every administrator at once is refused by the database at the commit, the last active administrator being
+   * protected by the trigger {@code trg_has_administrator}.
    */
   @Test
   void adminRemoveAll() {
     assertNotNull(accountsRepository);
-    assertThrows(DataAccessException.class, () -> { // NOSONAR
-      accountsRepository.delete(accountsRepository.getAdministrators());
-    });
+    final var administrators = accountsRepository.getAdministrators();
+    CommitRefusals.assertRefused(CommitRefusals.CHECK_VIOLATION, "trg_has_administrator",
+                                 () -> accountsRepository.delete(administrators));
   }
 
   /**

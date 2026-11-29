@@ -1,6 +1,7 @@
 package repositories;
 
 import database.BriventoryDB;
+import jooq.tables.records.AccountColorSourceRecord;
 import jooq.tables.records.AdministratorRecord;
 import jooq.tables.records.LockedAccountRecord;
 import models.Account;
@@ -20,6 +21,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static jooq.Tables.ACCOUNT;
+import static jooq.Tables.ACCOUNT_COLOR_SOURCE;
 import static jooq.Tables.ADMINISTRATOR;
 import static jooq.Tables.LOCKED_ACCOUNT;
 
@@ -74,6 +76,40 @@ public final class AccountsRepository extends Repository<Account> {
    */
   public void delete(final List<Account> accounts) {
     deleteAllInTransaction(accounts);
+  }
+
+  // *******************************************************************************************************************
+  // Preferred Source of Colours Matters
+  // *******************************************************************************************************************
+
+  /**
+   * Creates the {@link RecordLoader} of the identifier of the source of colours an account prefers, the deported
+   * attribute {@code account_color_source}: {@code null} when the account has none, and uses the default source of
+   * the application. On persistence, the row is merged when the account has a source, deleted otherwise.
+   *
+   * @param account the {@link Account} concerned.
+   *
+   * @return a {@link RecordLoader}.
+   */
+  public RecordLoader<Account, Long> createColorSourceLoader(final Account account) {
+    return createRecordLoader(account,
+                              (dslContext, a) -> dslContext.select(ACCOUNT_COLOR_SOURCE.ID_COLOR_SOURCE)
+                                                           .from(ACCOUNT_COLOR_SOURCE)
+                                                           .where(ACCOUNT_COLOR_SOURCE.ID_ACCOUNT.eq(a.getId()))
+                                                           .fetchOne(ACCOUNT_COLOR_SOURCE.ID_COLOR_SOURCE),
+                              (dslContext, a, idColorSource) -> {
+                                final AccountColorSourceRecord accountColorSourceRecord =
+                                    dslContext.newRecord(ACCOUNT_COLOR_SOURCE)
+                                              .setIdAccount(a.getId())
+                                              .setIdColorSource(idColorSource);
+                                final Action action;
+                                if (idColorSource == null) {
+                                  action = new DeleteRecordAction<>(accountColorSourceRecord);
+                                } else {
+                                  action = new PersistRecordAction<>(accountColorSourceRecord);
+                                }
+                                return Collections.singletonList(action);
+                              });
   }
 
   // *******************************************************************************************************************

@@ -8,11 +8,13 @@ import org.junit.jupiter.api.Test;
 import repositories.AccountsRepository;
 import repositories.ContainerTypesRepository;
 import repositories.ContainersRepository;
+import repositories.LockerSizesRepository;
 import repositories.PrivateContainersRepository;
 import repositories.SharedContainersRepository;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -26,8 +28,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * PrivateContainer} (the identifier being kept).
  * <p>The tests run against the shared Play application started by the JUnit extension (see {@link J5WithApplication}),
  * so they need the PostgreSQL database of the test configuration to be running, initialized, and with at least one
- * administrator. Each test persists a {@link ContainerType} of its own, and only judges and deletes the containers of
- * that type: the tests are independent of each other and of the other test classes, and may run concurrently.
+ * administrator. Each test persists a {@link ContainerType} and a {@link LockerSize} of its own (each container holds a
+ * locker of that size, its type requiring exactly one), and only judges and deletes the containers of that type: the
+ * tests are independent of each other and of the other test classes, and may run concurrently.
  */
 class ContainerTest extends J5WithApplication {
 
@@ -51,8 +54,15 @@ class ContainerTest extends J5WithApplication {
 
   /** The {@link ContainerType} of the containers created by the current test, persisted by {@link #setUp()}. */
   private ContainerType containerType;
+  /** The {@link LockerSize} of the locker of each container of the current test, persisted by {@link #setUp()}. */
+  private LockerSize lockerSize;
+  /** The injected {@link LockerSizesRepository} instance. */
+  private LockerSizesRepository lockerSizesRepository;
 
-  /** Injects the repositories, and persists the {@link ContainerType} of the current test, named after a UUID. */
+  /**
+   * Injects the repositories, and persists the {@link ContainerType} and the {@link LockerSize} of the current test,
+   * named after a UUID, the size with random dimensions.
+   */
   @BeforeEach
   public void setUp() {
     assertDoesNotThrow(() -> {
@@ -65,14 +75,26 @@ class ContainerTest extends J5WithApplication {
       containerType = new ContainerType("ContainerTest " + UUID.randomUUID(), (short) 1, (short) 1, "%d");
       containerTypesRepository.persist(containerType);
       assertNotNull(containerType.getId());
+      lockerSizesRepository = instanceOf(LockerSizesRepository.class);
+      final double dimension = 1 + ThreadLocalRandom.current().nextDouble();
+      lockerSize = new LockerSize("ContainerTest " + UUID.randomUUID(), dimension, dimension, dimension);
+      lockerSizesRepository.persist(lockerSize);
     });
   }
 
-  /** Deletes the containers of the {@link ContainerType} of the current test, then that type. */
+  /** Deletes the containers of the {@link ContainerType} of the current test, then its locker size and its type. */
   @AfterEach
   public void tearDown() {
     ownContainers(containersRepository.findAll()).forEach(containersRepository::delete);
+    lockerSizesRepository.delete(lockerSize);
     containerTypesRepository.delete(containerType);
+  }
+
+  /** @return a new locker of the size of the current test, the only one its container holds. */
+  private Locker newLocker() {
+    final Locker locker = new Locker();
+    locker.setIdLockerSize(Id.valueOf(lockerSize.getId()));
+    return locker;
   }
 
   /**
@@ -108,7 +130,7 @@ class ContainerTest extends J5WithApplication {
   @Test
   void sharedContainerInsert() {
     assertTrue(ownContainers(sharedContainersRepository.findAll()).isEmpty());
-    final SharedContainer sharedContainer = new SharedContainer(containerType);
+    final SharedContainer sharedContainer = new SharedContainer(containerType).setLockers(List.of(newLocker()));
     sharedContainersRepository.persist(sharedContainer);
     assertNotNull(sharedContainer.getId());
     assertEquals(1, ownContainers(sharedContainersRepository.findAll()).size());
@@ -129,7 +151,7 @@ class ContainerTest extends J5WithApplication {
   @Test
   void sharedToPrivateMigration() {
     final Account account = accountsRepository.getAdministrators().getFirst();
-    final SharedContainer sharedContainer = new SharedContainer(containerType);
+    final SharedContainer sharedContainer = new SharedContainer(containerType).setLockers(List.of(newLocker()));
     sharedContainersRepository.persist(sharedContainer);
     final Id<Container> idSharedContainer = sharedContainer.getId();
     final PrivateContainer privateContainer = privateContainersRepository.migrate(sharedContainer, account);
@@ -146,7 +168,8 @@ class ContainerTest extends J5WithApplication {
   @Test
   void privateToSharedMigration() {
     final Account account = accountsRepository.getAdministrators().getFirst();
-    final PrivateContainer privateContainer = new PrivateContainer(containerType, account);
+    final PrivateContainer privateContainer = new PrivateContainer(containerType, account)
+        .setLockers(List.of(newLocker()));
     privateContainersRepository.persist(privateContainer);
     final Id<Container> idPrivateContainer = privateContainer.getId();
     final SharedContainer sharedContainer = sharedContainersRepository.migrate(privateContainer);

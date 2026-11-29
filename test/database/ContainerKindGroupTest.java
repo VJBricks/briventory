@@ -9,11 +9,14 @@ import org.junit.jupiter.api.Test;
 
 import java.sql.SQLException;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Consumer;
 
 import static jooq.Tables.ACCOUNT;
 import static jooq.Tables.CONTAINER;
 import static jooq.Tables.CONTAINER_TYPE;
+import static jooq.Tables.LOCKER;
+import static jooq.Tables.LOCKER_SIZE;
 import static jooq.Tables.PRIVATE_CONTAINER;
 import static jooq.Tables.SHARED_CONTAINER;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -27,9 +30,10 @@ import static org.junit.jupiter.api.Assertions.fail;
  * (database 0.2.0, function {@code trgfunc_check_inheritance_group}). Every container is exactly one of private or
  * shared, checked at the commit of the transaction, whatever the order of the writes within it.
  * <p>Dependencies: the PostgreSQL database of the shared application ({@link J5WithApplication}), loaded with the
- * schema 0.2.0 of {@code conf/database}. The rows are written through {@link BriventoryDB}, in transactions
- * (Invariant 2). Each test writes the containers of an account and a container type of its own, named after a UUID,
- * and deletes them all afterwards.</p>
+ * schema of {@code conf/database}. The rows are written through {@link BriventoryDB}, in transactions
+ * (Invariant 2). Each test writes the containers of an account, a container type and a locker size of its own, named
+ * after a UUID, and deletes them all afterwards. Since database 0.3.0, every container holds the lockers its type
+ * requires ({@code trg_container_lockers}): each container of the tests is written with one locker.</p>
  */
 @DisplayName("Inheritance group of the containers (partition)")
 class ContainerKindGroupTest extends J5WithApplication {
@@ -53,12 +57,14 @@ class ContainerKindGroupTest extends J5WithApplication {
   private long idAccount;
   /** The identifier of the container type of the current test, given to all its containers. */
   private long idContainerType;
+  /** The identifier of the locker size of the current test, given to the locker of each of its containers. */
+  private long idLockerSize;
 
   // *******************************************************************************************************************
   // Set up & tear down
   // *******************************************************************************************************************
 
-  /** Creates the account and the container type of the current test, both named after a UUID. */
+  /** Creates the account, the container type and the locker size of the current test, named after a UUID. */
   @BeforeEach
   void setUp() {
     briventoryDB = instanceOf(BriventoryDB.class);
@@ -77,13 +83,27 @@ class ContainerKindGroupTest extends J5WithApplication {
                                 .returning(CONTAINER_TYPE.ID)
                                 .fetchSingle()
                                 .getId());
+    // Unique dimensions: the sizes of the tests running concurrently never collide.
+    final double length = ThreadLocalRandom.current().nextDouble();
+    idLockerSize = briventoryDB.produceInTransaction(
+        dslContext -> dslContext.insertInto(LOCKER_SIZE, LOCKER_SIZE.NAME, LOCKER_SIZE.LENGTH, LOCKER_SIZE.WIDTH,
+                                            LOCKER_SIZE.HEIGHT)
+                                .values(unique, length, length, length)
+                                .returning(LOCKER_SIZE.ID)
+                                .fetchSingle()
+                                .getId());
   }
 
-  /** Deletes the containers of the current test (their children with them, by cascade), its type and its account. */
+  /**
+   * Deletes the lockers and the containers of the current test (their children with them, by cascade), its type, its
+   * locker size and its account.
+   */
   @AfterEach
   void tearDown() {
     briventoryDB.consumeInTransaction(dslContext -> {
+      dslContext.deleteFrom(LOCKER).where(LOCKER.ID_LOCKER_SIZE.eq(idLockerSize)).execute();
       dslContext.deleteFrom(CONTAINER).where(CONTAINER.ID_CONTAINER_TYPE.eq(idContainerType)).execute();
+      dslContext.deleteFrom(LOCKER_SIZE).where(LOCKER_SIZE.ID.eq(idLockerSize)).execute();
       dslContext.deleteFrom(CONTAINER_TYPE).where(CONTAINER_TYPE.ID.eq(idContainerType)).execute();
       dslContext.deleteFrom(ACCOUNT).where(ACCOUNT.ID.eq(idAccount)).execute();
     });
@@ -94,18 +114,33 @@ class ContainerKindGroupTest extends J5WithApplication {
   // *******************************************************************************************************************
 
   /**
-   * Inserts a container of the type of the current test, without child.
+   * Inserts a container of the type of the current test, with one locker and without child.
    *
    * @param dslContext the {@link DSLContext} of the transaction.
    *
    * @return the identifier of the new container.
    */
   private long insertContainer(final DSLContext dslContext) {
-    return dslContext.insertInto(CONTAINER, CONTAINER.ID_CONTAINER_TYPE)
-                     .values(idContainerType)
-                     .returning(CONTAINER.ID)
-                     .fetchSingle()
-                     .getId();
+    final long idContainer = dslContext.insertInto(CONTAINER, CONTAINER.ID_CONTAINER_TYPE)
+                                       .values(idContainerType)
+                                       .returning(CONTAINER.ID)
+                                       .fetchSingle()
+                                       .getId();
+    dslContext.insertInto(LOCKER, LOCKER.ID_CONTAINER, LOCKER.ID_LOCKER_SIZE, LOCKER.POSITION)
+              .values(idContainer, idLockerSize, (short) 0)
+              .execute();
+    return idContainer;
+  }
+
+  /**
+   * Deletes a container, after its lockers.
+   *
+   * @param dslContext the {@link DSLContext} of the transaction.
+   * @param idContainer the identifier of the container.
+   */
+  private static void deleteContainer(final DSLContext dslContext, final long idContainer) {
+    dslContext.deleteFrom(LOCKER).where(LOCKER.ID_CONTAINER.eq(idContainer)).execute();
+    dslContext.deleteFrom(CONTAINER).where(CONTAINER.ID.eq(idContainer)).execute();
   }
 
   /**
@@ -225,8 +260,7 @@ class ContainerKindGroupTest extends J5WithApplication {
   @Test
   void containerDeletionCommits() {
     final long idContainer = commitPrivateContainer();
-    briventoryDB.consumeInTransaction(
-        dslContext -> dslContext.deleteFrom(CONTAINER).where(CONTAINER.ID.eq(idContainer)).execute());
+    briventoryDB.consumeInTransaction(dslContext -> deleteContainer(dslContext, idContainer));
     assertEquals("absent", kindOf(idContainer));
   }
 
@@ -235,7 +269,7 @@ class ContainerKindGroupTest extends J5WithApplication {
   void containerInsertedAndDeletedCommits() {
     final long idContainer = briventoryDB.produceInTransaction(dslContext -> {
       final long id = insertContainer(dslContext);
-      dslContext.deleteFrom(CONTAINER).where(CONTAINER.ID.eq(id)).execute();
+      deleteContainer(dslContext, id);
       return id;
     });
     assertEquals("absent", kindOf(idContainer));

@@ -1,8 +1,8 @@
 # Briventory — Security Documentation
 
 > **Purpose**: the authoritative reference for the security log of Briventory — its line contract and its DSL, the
-> events the code writes, where they go and how long they are kept — and a summary of the protections configured
-> around it. It describes what exists on the branch; what is not instrumented yet is named as such. Agents load it as
+> events the code writes, where they go and how long they are kept —, a summary of the protections configured
+> around it, and the rule on the secrets the database holds (§10). It describes what exists on the branch; what is not instrumented yet is named as such. Agents load it as
 > a constraint document (AGENTS.md, §12): it takes precedence over any ad-hoc security logging.
 >
 > **Where the mechanisms are explained**: the wiki, page *Sécurité* (`wiki/securite/securite.md`, with its diagram),
@@ -21,6 +21,7 @@
 7. [Retention](#7-retention)
 8. [Implementation Checklist](#8-implementation-checklist)
 9. [Threat Model Summary](#9-threat-model-summary)
+10. [Secrets at Rest](#10-secrets-at-rest)
 
 ---
 
@@ -211,3 +212,23 @@ When a security-relevant entry point is added or changed:
 | Host header injection | Allowed hosts filter |
 | Leak of personal data through the log | Closed set of keys, no free text, identity by account id |
 | Tampering with the log | Dedicated file outside the web root; no integrity protection of the file itself |
+
+## 10. Secrets at Rest
+
+Every password or access key that a table holds is **encrypted with the key of the application**, never stored in
+clear: the tokens of the external services (BrickLink, BrickSet, Rebrickable), their passwords and API keys, and any
+credential added later.
+
+- The key comes from the environment or a configuration file outside the repository (AGENTS.md §12.1), never from the
+  code or the database; a database read without it gives no usable secret.
+- The encryption is authenticated (an AEAD cipher, a fresh nonce for every value), so that a value altered in the
+  database is refused instead of being decrypted to garbage.
+- The column holds the ciphertext with its nonce: its domain is sized for it, not for the clear value.
+- The password of an **account** is the one exception: the application never needs to read it back, so it is
+  **hashed** with bcrypt (§6), one way, which a stolen key cannot reverse.
+- A decrypted secret lives in memory only for the call that needs it; it never reaches the log (§1), a template or
+  an API response.
+
+**State**: the tokens of the external services are still stored in clear (`bricklink_tokens`, `brickset_tokens`,
+`rebrickable_tokens`). Encrypting them changes the schema (the domain `domain_token` is too short for a ciphertext) and
+is proposed to a maintainer first (AGENTS.md §7.4).
