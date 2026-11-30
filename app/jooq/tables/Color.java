@@ -17,6 +17,8 @@ import jooq.Keys;
 import jooq.Public;
 import jooq.tables.ColorInfo.ColorInfoPath;
 import jooq.tables.ColorSource.ColorSourcePath;
+import jooq.tables.Mold.MoldPath;
+import jooq.tables.Part.PartPath;
 import jooq.tables.records.ColorRecord;
 
 import org.jooq.Condition;
@@ -64,7 +66,7 @@ import org.jooq.impl.TableImpl;
 )
 public class Color extends TableImpl<ColorRecord> {
 
-    private static final long serialVersionUID = 1751571098;
+    private static final long serialVersionUID = -2105759657;
 
     /**
      * The reference instance of <code>public.color</code>
@@ -129,7 +131,7 @@ public class Color extends TableImpl<ColorRecord> {
     )
     public static class ColorPath extends Color implements Path<ColorRecord> {
 
-        private static final long serialVersionUID = 1751571098;
+        private static final long serialVersionUID = -2105759657;
         public <O extends Record> ColorPath(Table<O> path, ForeignKey<O, ColorRecord> childPath, InverseForeignKey<O, ColorRecord> parentPath) {
             super(path, childPath, parentPath);
         }
@@ -184,12 +186,32 @@ public class Color extends TableImpl<ColorRecord> {
         return _colorInfo;
     }
 
+    private transient PartPath _part;
+
+    /**
+     * Get the implicit to-many join path to the <code>public.part</code> table
+     */
+    public PartPath part() {
+        if (_part == null)
+            _part = new PartPath(this, null, Keys.PART__FK_PART_TO_COLOR.getInverseKey());
+
+        return _part;
+    }
+
     /**
      * Get the implicit many-to-many join path to the
      * <code>public.color_source</code> table
      */
     public ColorSourcePath colorSource() {
         return colorInfo().colorSource();
+    }
+
+    /**
+     * Get the implicit many-to-many join path to the <code>public.mold</code>
+     * table
+     */
+    public MoldPath mold() {
+        return part().mold();
     }
 
     @Override

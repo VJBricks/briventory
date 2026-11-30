@@ -22,6 +22,7 @@ import jooq.Keys;
 import jooq.Public;
 import jooq.tables.Container.ContainerPath;
 import jooq.tables.LockerSize.LockerSizePath;
+import jooq.tables.LotInventory.LotInventoryPath;
 import jooq.tables.records.LockerRecord;
 
 import org.jooq.Check;
@@ -73,7 +74,7 @@ import org.jooq.impl.TableImpl;
 )
 public class Locker extends TableImpl<LockerRecord> {
 
-    private static final long serialVersionUID = -1447835990;
+    private static final long serialVersionUID = -278999420;
 
     /**
      * The reference instance of <code>public.locker</code>
@@ -111,6 +112,12 @@ public class Locker extends TableImpl<LockerRecord> {
      * commit, so that lockers can swap positions).
      */
     public final TableField<LockerRecord, Short> POSITION = createField(DSL.name("position"), SQLDataType.SMALLINT.nullable(false), this, "The position of the locker in its container, from 0, unique per container (checked at the commit, so that lockers can swap positions).");
+
+    /**
+     * The column <code>public.locker.color_mixed</code>. true when the locker
+     * holds parts of several colours.
+     */
+    public final TableField<LockerRecord, Boolean> COLOR_MIXED = createField(DSL.name("color_mixed"), SQLDataType.BOOLEAN.nullable(false).defaultValue(DSL.field(DSL.raw("false"), SQLDataType.BOOLEAN)), this, "true when the locker holds parts of several colours.");
 
     private Locker(Name alias, Table<LockerRecord> aliased) {
         this(alias, aliased, (Field<?>[]) null, null);
@@ -156,7 +163,7 @@ public class Locker extends TableImpl<LockerRecord> {
     )
     public static class LockerPath extends Locker implements Path<LockerRecord> {
 
-        private static final long serialVersionUID = -1447835990;
+        private static final long serialVersionUID = -278999420;
         public <O extends Record> LockerPath(Table<O> path, ForeignKey<O, LockerRecord> childPath, InverseForeignKey<O, LockerRecord> parentPath) {
             super(path, childPath, parentPath);
         }
@@ -232,6 +239,19 @@ public class Locker extends TableImpl<LockerRecord> {
             _lockerSize = new LockerSizePath(this, Keys.LOCKER__FK_LOCKER_TO_LOCKER_SIZE, null);
 
         return _lockerSize;
+    }
+
+    private transient LotInventoryPath _lotInventory;
+
+    /**
+     * Get the implicit to-many join path to the
+     * <code>public.lot_inventory</code> table
+     */
+    public LotInventoryPath lotInventory() {
+        if (_lotInventory == null)
+            _lotInventory = new LotInventoryPath(this, null, Keys.LOT_INVENTORY__FK_LOT_INVENTORY_TO_LOCKER.getInverseKey());
+
+        return _lotInventory;
     }
 
     @Override
@@ -410,6 +430,12 @@ public class Locker extends TableImpl<LockerRecord> {
          */
         @SchemaColumn(nullable = false, defaulted = false, identity = false)
         public static final String POSITION = "position";
+
+        /**
+         * The column <code>public.locker.color_mixed</code>.
+         */
+        @SchemaColumn(nullable = false, defaulted = true, identity = false)
+        public static final String COLOR_MIXED = "color_mixed";
 
         /**
          * No instance: the class holds constants only.

@@ -45,7 +45,7 @@ import org.jooq.impl.UpdatableRecordImpl;
 )
 public class LockerRecord extends UpdatableRecordImpl<LockerRecord> {
 
-    private static final long serialVersionUID = -271255030;
+    private static final long serialVersionUID = -1703990274;
 
     /**
      * Setter for <code>public.locker.id</code>.
@@ -125,6 +125,24 @@ public class LockerRecord extends UpdatableRecordImpl<LockerRecord> {
         return (Short) get(3);
     }
 
+    /**
+     * Setter for <code>public.locker.color_mixed</code>. true when the locker
+     * holds parts of several colours.
+     */
+    public LockerRecord setColorMixed(Boolean value) {
+        set(4, value);
+        return this;
+    }
+
+    /**
+     * Getter for <code>public.locker.color_mixed</code>. true when the locker
+     * holds parts of several colours.
+     */
+    @Column(name = "color_mixed", nullable = false)
+    public Boolean getColorMixed() {
+        return (Boolean) get(4);
+    }
+
     // -------------------------------------------------------------------------
     // Primary key information
     // -------------------------------------------------------------------------
@@ -149,14 +167,15 @@ public class LockerRecord extends UpdatableRecordImpl<LockerRecord> {
     /**
      * Create a detached, initialised LockerRecord
      */
-    @ConstructorProperties({ "id", "idLockerSize", "idContainer", "position" })
-    public LockerRecord(Long id, @Nonnull Long idLockerSize, @Nonnull Long idContainer, @Nonnull Short position) {
+    @ConstructorProperties({ "id", "idLockerSize", "idContainer", "position", "colorMixed" })
+    public LockerRecord(Long id, @Nonnull Long idLockerSize, @Nonnull Long idContainer, @Nonnull Short position, Boolean colorMixed) {
         super(Locker.LOCKER);
 
         setId(id);
         setIdLockerSize(idLockerSize);
         setIdContainer(idContainer);
         setPosition(position);
+        setColorMixed(colorMixed);
         resetTouchedOnNotNull();
     }
 }

@@ -22,12 +22,29 @@ import jooq.tables.ColorSource;
 import jooq.tables.Configuration;
 import jooq.tables.Container;
 import jooq.tables.ContainerType;
+import jooq.tables.Design;
+import jooq.tables.Element;
+import jooq.tables.Gear;
+import jooq.tables.InventoryType;
 import jooq.tables.LockedAccount;
 import jooq.tables.Locker;
 import jooq.tables.LockerSize;
+import jooq.tables.Lot;
+import jooq.tables.LotCondition;
+import jooq.tables.LotInventory;
+import jooq.tables.LotName;
+import jooq.tables.Minifigure;
+import jooq.tables.MinifigureParts;
+import jooq.tables.Moc;
+import jooq.tables.Mold;
+import jooq.tables.OfficialSet;
+import jooq.tables.Part;
 import jooq.tables.PrivateContainer;
 import jooq.tables.RebrickableTokens;
 import jooq.tables.Rgba;
+import jooq.tables.SellableLots;
+import jooq.tables.Set;
+import jooq.tables.SetLots;
 import jooq.tables.SharedContainer;
 
 import org.jooq.Catalog;
@@ -49,7 +66,7 @@ import org.jooq.impl.SchemaImpl;
 @SuppressWarnings({ "all", "unchecked", "rawtypes", "this-escape" })
 public class Public extends SchemaImpl {
 
-    private static final long serialVersionUID = 357426815;
+    private static final long serialVersionUID = 1932569971;
 
     /**
      * The reference instance of <code>public</code>
@@ -133,6 +150,26 @@ public class Public extends SchemaImpl {
     public final ContainerType CONTAINER_TYPE = ContainerType.CONTAINER_TYPE;
 
     /**
+     * A design of item (a shape), made by one or more molds over time.
+     */
+    public final Design DESIGN = Design.DESIGN;
+
+    /**
+     * Subtype of part: a part known by an element identifier of LEGO, unique.
+     */
+    public final Element ELEMENT = Element.ELEMENT;
+
+    /**
+     * Subtype of lot: a gear (clothes, bags, video games...).
+     */
+    public final Gear GEAR = Gear.GEAR;
+
+    /**
+     * A type of inventory, telling what the lots are for.
+     */
+    public final InventoryType INVENTORY_TYPE = InventoryType.INVENTORY_TYPE;
+
+    /**
      * Deported attribute of account: the account is locked and cannot sign in.
      */
     public final LockedAccount LOCKED_ACCOUNT = LockedAccount.LOCKED_ACCOUNT;
@@ -147,6 +184,65 @@ public class Public extends SchemaImpl {
      * A size of locker, unique by its dimensions, in studs.
      */
     public final LockerSize LOCKER_SIZE = LockerSize.LOCKER_SIZE;
+
+    /**
+     * Something that can be stored and counted: abstract, exactly one of part,
+     * set, gear and minifigure (partition kind,
+     * trg_inheritance_group_lot_kind).
+     */
+    public final Lot LOT = Lot.LOT;
+
+    /**
+     * A condition of the lots (new, used...).
+     */
+    public final LotCondition LOT_CONDITION = LotCondition.LOT_CONDITION;
+
+    /**
+     * The stock: the amount of a lot, of a condition and a type of inventory,
+     * in a locker. A lot spread over several lockers has a row per locker; the
+     * total is their sum, never stored. Who may use it follows the container of
+     * the locker (shared or private).
+     */
+    public final LotInventory LOT_INVENTORY = LotInventory.LOT_INVENTORY;
+
+    /**
+     * The name a source gives to a design: one name per source and design.
+     */
+    public final LotName LOT_NAME = LotName.LOT_NAME;
+
+    /**
+     * Subtype of lot: a minifigure, made of parts (minifigure_parts).
+     */
+    public final Minifigure MINIFIGURE = Minifigure.MINIFIGURE;
+
+    /**
+     * The content of a minifigure: the amount of each part it holds.
+     */
+    public final MinifigureParts MINIFIGURE_PARTS = MinifigureParts.MINIFIGURE_PARTS;
+
+    /**
+     * Subtype of set: a set designed by a fan (My Own Creation).
+     */
+    public final Moc MOC = Moc.MOC;
+
+    /**
+     * Weak entity of design: a mold that made the design. Exactly one mold per
+     * design is current (alternative = false: unique_mold_current_per_design,
+     * trg_design_current_mold); the others are former molds, kept for the
+     * orders of parts.
+     */
+    public final Mold MOLD = Mold.MOLD;
+
+    /**
+     * Subtype of set: a set sold by its manufacturer.
+     */
+    public final OfficialSet OFFICIAL_SET = OfficialSet.OFFICIAL_SET;
+
+    /**
+     * Subtype of lot: a part, of a colour, made by a mold of a design; unique
+     * per colour and mold.
+     */
+    public final Part PART = Part.PART;
 
     /**
      * Subtype of container: only the account given may use the parts it holds.
@@ -165,6 +261,22 @@ public class Public extends SchemaImpl {
      * A colour as its red, green, blue and alpha components, unique.
      */
     public final Rgba RGBA = Rgba.RGBA;
+
+    /**
+     * Subtype of inventory_type: the lots of this type can be sold.
+     */
+    public final SellableLots SELLABLE_LOTS = SellableLots.SELLABLE_LOTS;
+
+    /**
+     * Subtype of lot: a set, made of lots (set_lots). Abstract, exactly one of
+     * official_set and moc (partition kind, trg_inheritance_group_set_kind).
+     */
+    public final Set SET = Set.SET;
+
+    /**
+     * The content of a set: the amount of each lot it holds.
+     */
+    public final SetLots SET_LOTS = SetLots.SET_LOTS;
 
     /**
      * Subtype of container: every account may use the parts it holds.
@@ -191,6 +303,7 @@ public class Public extends SchemaImpl {
         return Arrays.asList(
             Domains.DOMAIN_ALPHA_COMPONENT,
             Domains.DOMAIN_COLOR_COMPONENT,
+            Domains.DOMAIN_DESCRIPTION,
             Domains.DOMAIN_DIMENSION,
             Domains.DOMAIN_EMAIL,
             Domains.DOMAIN_FORMAT_STRING,
@@ -219,12 +332,29 @@ public class Public extends SchemaImpl {
             Configuration.CONFIGURATION,
             Container.CONTAINER,
             ContainerType.CONTAINER_TYPE,
+            Design.DESIGN,
+            Element.ELEMENT,
+            Gear.GEAR,
+            InventoryType.INVENTORY_TYPE,
             LockedAccount.LOCKED_ACCOUNT,
             Locker.LOCKER,
             LockerSize.LOCKER_SIZE,
+            Lot.LOT,
+            LotCondition.LOT_CONDITION,
+            LotInventory.LOT_INVENTORY,
+            LotName.LOT_NAME,
+            Minifigure.MINIFIGURE,
+            MinifigureParts.MINIFIGURE_PARTS,
+            Moc.MOC,
+            Mold.MOLD,
+            OfficialSet.OFFICIAL_SET,
+            Part.PART,
             PrivateContainer.PRIVATE_CONTAINER,
             RebrickableTokens.REBRICKABLE_TOKENS,
             Rgba.RGBA,
+            SellableLots.SELLABLE_LOTS,
+            Set.SET,
+            SetLots.SET_LOTS,
             SharedContainer.SHARED_CONTAINER
         );
     }

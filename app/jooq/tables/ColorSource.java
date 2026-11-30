@@ -22,6 +22,8 @@ import jooq.Public;
 import jooq.tables.AccountColorSource.AccountColorSourcePath;
 import jooq.tables.Color.ColorPath;
 import jooq.tables.ColorInfo.ColorInfoPath;
+import jooq.tables.Design.DesignPath;
+import jooq.tables.LotName.LotNamePath;
 import jooq.tables.Rgba.RgbaPath;
 import jooq.tables.records.ColorSourceRecord;
 
@@ -73,7 +75,7 @@ import org.jooq.impl.TableImpl;
 )
 public class ColorSource extends TableImpl<ColorSourceRecord> {
 
-    private static final long serialVersionUID = 846695647;
+    private static final long serialVersionUID = 357874807;
 
     /**
      * The reference instance of <code>public.color_source</code>
@@ -151,7 +153,7 @@ public class ColorSource extends TableImpl<ColorSourceRecord> {
     )
     public static class ColorSourcePath extends ColorSource implements Path<ColorSourceRecord> {
 
-        private static final long serialVersionUID = 846695647;
+        private static final long serialVersionUID = 357874807;
         public <O extends Record> ColorSourcePath(Table<O> path, ForeignKey<O, ColorSourceRecord> childPath, InverseForeignKey<O, ColorSourceRecord> parentPath) {
             super(path, childPath, parentPath);
         }
@@ -225,6 +227,19 @@ public class ColorSource extends TableImpl<ColorSourceRecord> {
         return _colorInfo;
     }
 
+    private transient LotNamePath _lotName;
+
+    /**
+     * Get the implicit to-many join path to the <code>public.lot_name</code>
+     * table
+     */
+    public LotNamePath lotName() {
+        if (_lotName == null)
+            _lotName = new LotNamePath(this, null, Keys.LOT_NAME__FK_LOT_NAME_TO_COLOR_SOURCE.getInverseKey());
+
+        return _lotName;
+    }
+
     /**
      * Get the implicit many-to-many join path to the <code>public.color</code>
      * table
@@ -239,6 +254,14 @@ public class ColorSource extends TableImpl<ColorSourceRecord> {
      */
     public RgbaPath rgba() {
         return colorInfo().rgba();
+    }
+
+    /**
+     * Get the implicit many-to-many join path to the <code>public.design</code>
+     * table
+     */
+    public DesignPath design() {
+        return lotName().design();
     }
 
     @Override

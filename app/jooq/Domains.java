@@ -49,6 +49,16 @@ public class Domains {
     );
 
     /**
+     * The domain <code>public.domain_description</code>.
+     */
+    public static final Domain<String> DOMAIN_DESCRIPTION = Internal.createDomain(
+          schema()
+        , DSL.name("domain_description")
+        , DSL.comment("")
+        , SQLDataType.VARCHAR(2048)
+    );
+
+    /**
      * The domain <code>public.domain_dimension</code>.
      */
     public static final Domain<Double> DOMAIN_DIMENSION = Internal.createDomain(

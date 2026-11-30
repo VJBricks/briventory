@@ -18,12 +18,29 @@ import jooq.tables.ColorSource;
 import jooq.tables.Configuration;
 import jooq.tables.Container;
 import jooq.tables.ContainerType;
+import jooq.tables.Design;
+import jooq.tables.Element;
+import jooq.tables.Gear;
+import jooq.tables.InventoryType;
 import jooq.tables.LockedAccount;
 import jooq.tables.Locker;
 import jooq.tables.LockerSize;
+import jooq.tables.Lot;
+import jooq.tables.LotCondition;
+import jooq.tables.LotInventory;
+import jooq.tables.LotName;
+import jooq.tables.Minifigure;
+import jooq.tables.MinifigureParts;
+import jooq.tables.Moc;
+import jooq.tables.Mold;
+import jooq.tables.OfficialSet;
+import jooq.tables.Part;
 import jooq.tables.PrivateContainer;
 import jooq.tables.RebrickableTokens;
 import jooq.tables.Rgba;
+import jooq.tables.SellableLots;
+import jooq.tables.Set;
+import jooq.tables.SetLots;
 import jooq.tables.SharedContainer;
 
 
@@ -116,6 +133,26 @@ public class Tables {
     public static final ContainerType CONTAINER_TYPE = ContainerType.CONTAINER_TYPE;
 
     /**
+     * A design of item (a shape), made by one or more molds over time.
+     */
+    public static final Design DESIGN = Design.DESIGN;
+
+    /**
+     * Subtype of part: a part known by an element identifier of LEGO, unique.
+     */
+    public static final Element ELEMENT = Element.ELEMENT;
+
+    /**
+     * Subtype of lot: a gear (clothes, bags, video games...).
+     */
+    public static final Gear GEAR = Gear.GEAR;
+
+    /**
+     * A type of inventory, telling what the lots are for.
+     */
+    public static final InventoryType INVENTORY_TYPE = InventoryType.INVENTORY_TYPE;
+
+    /**
      * Deported attribute of account: the account is locked and cannot sign in.
      */
     public static final LockedAccount LOCKED_ACCOUNT = LockedAccount.LOCKED_ACCOUNT;
@@ -130,6 +167,65 @@ public class Tables {
      * A size of locker, unique by its dimensions, in studs.
      */
     public static final LockerSize LOCKER_SIZE = LockerSize.LOCKER_SIZE;
+
+    /**
+     * Something that can be stored and counted: abstract, exactly one of part,
+     * set, gear and minifigure (partition kind,
+     * trg_inheritance_group_lot_kind).
+     */
+    public static final Lot LOT = Lot.LOT;
+
+    /**
+     * A condition of the lots (new, used...).
+     */
+    public static final LotCondition LOT_CONDITION = LotCondition.LOT_CONDITION;
+
+    /**
+     * The stock: the amount of a lot, of a condition and a type of inventory,
+     * in a locker. A lot spread over several lockers has a row per locker; the
+     * total is their sum, never stored. Who may use it follows the container of
+     * the locker (shared or private).
+     */
+    public static final LotInventory LOT_INVENTORY = LotInventory.LOT_INVENTORY;
+
+    /**
+     * The name a source gives to a design: one name per source and design.
+     */
+    public static final LotName LOT_NAME = LotName.LOT_NAME;
+
+    /**
+     * Subtype of lot: a minifigure, made of parts (minifigure_parts).
+     */
+    public static final Minifigure MINIFIGURE = Minifigure.MINIFIGURE;
+
+    /**
+     * The content of a minifigure: the amount of each part it holds.
+     */
+    public static final MinifigureParts MINIFIGURE_PARTS = MinifigureParts.MINIFIGURE_PARTS;
+
+    /**
+     * Subtype of set: a set designed by a fan (My Own Creation).
+     */
+    public static final Moc MOC = Moc.MOC;
+
+    /**
+     * Weak entity of design: a mold that made the design. Exactly one mold per
+     * design is current (alternative = false: unique_mold_current_per_design,
+     * trg_design_current_mold); the others are former molds, kept for the
+     * orders of parts.
+     */
+    public static final Mold MOLD = Mold.MOLD;
+
+    /**
+     * Subtype of set: a set sold by its manufacturer.
+     */
+    public static final OfficialSet OFFICIAL_SET = OfficialSet.OFFICIAL_SET;
+
+    /**
+     * Subtype of lot: a part, of a colour, made by a mold of a design; unique
+     * per colour and mold.
+     */
+    public static final Part PART = Part.PART;
 
     /**
      * Subtype of container: only the account given may use the parts it holds.
@@ -148,6 +244,22 @@ public class Tables {
      * A colour as its red, green, blue and alpha components, unique.
      */
     public static final Rgba RGBA = Rgba.RGBA;
+
+    /**
+     * Subtype of inventory_type: the lots of this type can be sold.
+     */
+    public static final SellableLots SELLABLE_LOTS = SellableLots.SELLABLE_LOTS;
+
+    /**
+     * Subtype of lot: a set, made of lots (set_lots). Abstract, exactly one of
+     * official_set and moc (partition kind, trg_inheritance_group_set_kind).
+     */
+    public static final Set SET = Set.SET;
+
+    /**
+     * The content of a set: the amount of each lot it holds.
+     */
+    public static final SetLots SET_LOTS = SetLots.SET_LOTS;
 
     /**
      * Subtype of container: every account may use the parts it holds.
