@@ -41,13 +41,14 @@ public final class SharedContainer extends Container {
   }
 
   /**
-   * Creates the {@link SharedContainer} that will replace a {@link PrivateContainer}, keeping its identifier and its
-   * {@link ContainerType}. It is used to migrate the containers of an account when they become shared.
+   * Creates the {@link SharedContainer} that replaces a container of another kind, keeping its identifier and its
+   * {@link ContainerType}: the new type given to the change of subtype of vORM,
+   * {@code sharedContainersRepository.changeType(container, SharedContainer::new)}.
    *
-   * @param privateContainer the {@link PrivateContainer} to migrate.
+   * @param container the {@link Container} replaced, persisted.
    */
-  public SharedContainer(final PrivateContainer privateContainer) {
-    super(privateContainer);
+  public SharedContainer(final Container container) {
+    super(container);
   }
 
 }

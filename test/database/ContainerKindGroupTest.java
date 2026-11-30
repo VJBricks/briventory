@@ -1,7 +1,10 @@
 package database;
 
+import ch.varani.vorm.PersistenceContext;
+import ch.varani.vorm.testkit.InheritanceGroupContract;
 import jupiter.J5WithApplication;
 import org.jooq.DSLContext;
+import org.jooq.Table;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -28,7 +31,8 @@ import static org.junit.jupiter.api.Assertions.fail;
  * Integration tests of the inheritance group {@code {private_container, shared_container}} of {@code container}: a
  * <em>partition</em>, enforced by the deferred constraint triggers {@code trg_inheritance_group_container_kind}
  * (database 0.2.0, function {@code trgfunc_check_inheritance_group}). Every container is exactly one of private or
- * shared, checked at the commit of the transaction, whatever the order of the writes within it.
+ * shared, checked at the commit of the transaction, whatever the order of the writes within it. Besides its own tests,
+ * it runs the inheritance test contract of vORM ({@link InheritanceGroupContract}) on the group.
  * <p>Dependencies: the PostgreSQL database of the shared application ({@link J5WithApplication}), loaded with the
  * schema of {@code conf/database}. The rows are written through {@link BriventoryDB}, in transactions
  * (Invariant 2). Each test writes the containers of an account, a container type and a locker size of its own, named
@@ -36,7 +40,7 @@ import static org.junit.jupiter.api.Assertions.fail;
  * requires ({@code trg_container_lockers}): each container of the tests is written with one locker.</p>
  */
 @DisplayName("Inheritance group of the containers (partition)")
-class ContainerKindGroupTest extends J5WithApplication {
+class ContainerKindGroupTest extends J5WithApplication implements InheritanceGroupContract {
 
   // *******************************************************************************************************************
   // Constants
@@ -107,6 +111,50 @@ class ContainerKindGroupTest extends J5WithApplication {
       dslContext.deleteFrom(CONTAINER_TYPE).where(CONTAINER_TYPE.ID.eq(idContainerType)).execute();
       dslContext.deleteFrom(ACCOUNT).where(ACCOUNT.ID.eq(idAccount)).execute();
     });
+  }
+
+  // *******************************************************************************************************************
+  // InheritanceGroupContract Implementation
+  // *******************************************************************************************************************
+
+  /** {@inheritDoc} */
+  @Override
+  public PersistenceContext persistenceContext() {
+    return briventoryDB;
+  }
+
+  /** {@inheritDoc} */
+  @Override
+  public Table<?> parent() {
+    return CONTAINER;
+  }
+
+  /** {@inheritDoc} */
+  @Override
+  public String trigger() {
+    return "trg_inheritance_group_container_kind";
+  }
+
+  /** {@inheritDoc} A container of the type of the current test, with the locker its type requires. */
+  @Override
+  public Object insertParent(final DSLContext dslContext) {
+    return insertContainer(dslContext);
+  }
+
+  /** {@inheritDoc} A private container is owned by the account of the current test. */
+  @Override
+  public void insertChild(final DSLContext dslContext, final Table<?> child, final Object key) {
+    if (child.equals(PRIVATE_CONTAINER)) {
+      insertPrivate(dslContext, (Long) key);
+    } else {
+      InheritanceGroupContract.super.insertChild(dslContext, child, key);
+    }
+  }
+
+  /** {@inheritDoc} The lockers of the container first. */
+  @Override
+  public void deleteParent(final DSLContext dslContext, final Object key) {
+    deleteContainer(dslContext, (Long) key);
   }
 
   // *******************************************************************************************************************

@@ -62,9 +62,10 @@ sbt jooqGenerator/jooqGenerate
 ## vORM
 
 vORM (`vorm/`, package `ch.varani.vorm`) is the ORM being built for Briventory (`doc/vorm-design.md`), in sbt projects
-of their own (`vormCore`, `vormCodegen`) that the application aggregates: `sbt jacoco`, `checkstyle` or
-`dependencyUpdates` run on them too, and `sbt vormCodegen/test` runs the tests of one of them. The tests of
-`vormCodegen` create, and drop, schemas of their own in the database of the tests (`BRIVENTORY_DB_*`, same defaults).
+of their own (`vormCore`, `vormCodegen`, `vormProcessor`, `vormTestkit`) that the application aggregates: `sbt jacoco`,
+`checkstyle` or `dependencyUpdates` run on them too, and `sbt vormCodegen/test` runs the tests of one of them. The tests
+of `vormCodegen`, `vormProcessor` and `vormTestkit` create, and drop, schemas of their own in the database of the tests
+(`BRIVENTORY_DB_*`, same defaults).
 
 ## Docker image
 

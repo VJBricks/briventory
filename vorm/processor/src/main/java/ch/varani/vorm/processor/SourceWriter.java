@@ -39,6 +39,9 @@ final class SourceWriter {
   /** The class literal of an entity, after its name, followed by the next argument of the call. */
   private static final String CLASS_ARGUMENT = ".class, ";
 
+  /** The end of a generated method, followed by the blank line before the next member. */
+  private static final String END_OF_METHOD = "  }\n\n";
+
   /** The model written. */
   private final EntityModel model;
 
@@ -174,7 +177,7 @@ final class SourceWriter {
           .append(" entity, final org.jooq.Record row,\n                          final ch.varani.vorm.LoadingSession")
           .append(" session) {\n");
     model.attributes().forEach(attribute -> source.append(outdent(read(attribute))));
-    source.append("  }\n\n")
+    source.append(END_OF_METHOD)
           .append("  /**\n   * Writes the row of {@code ").append(model.table().name())
           .append("} of an entity, inserted or updated, and reads its generated key back.\n   *\n")
           .append("   * @param dslContext the {@link org.jooq.DSLContext} of the transaction.\n")
@@ -188,7 +191,7 @@ final class SourceWriter {
     final String condition = model.primaryKey().stream()
                                   .map(attribute -> attribute.constant() + ".eq(" + value(attribute) + ")")
                                   .collect(Collectors.joining(".and(")) + ")".repeat(model.primaryKey().size() - 1);
-    return source.append("  }\n\n")
+    return source.append(END_OF_METHOD)
                  .append("  /**\n   * Deletes the row of {@code ").append(model.table().name())
                  .append("} of an entity, by its primary key: the deletion cascades to the rows of its children.\n")
                  .append("   *\n   * @param dslContext the {@link org.jooq.DSLContext} of the transaction.\n")
@@ -196,7 +199,33 @@ final class SourceWriter {
                  .append("  public static void delete(final org.jooq.DSLContext dslContext, final ").append(entity)
                  .append(" entity) {\n    dslContext.deleteFrom(").append(table).append(").where(").append(condition)
                  .append(").execute();\n  }\n\n")
+                 .append(childrenDeletion())
                  .toString();
+  }
+
+  /**
+   * Writes the static deletion of the rows of the children of a parent, which the change of subtype calls before it
+   * writes the entity of its new type: the row of each child table of the group, by the key of the entity.
+   *
+   * @return the source of {@code deleteChildren}, or nothing for an entity without children.
+   */
+  private String childrenDeletion() {
+    if (children.isEmpty()) {
+      return "";
+    }
+    final String key = keyValue(model);
+    return "  /**\n   * Deletes the rows of the children of an entity, keeping the row of {@code "
+           + model.table().name() + "}: the change of subtype\n"
+           + "   * writes the row of the new child afterwards, in the same transaction.\n   *\n"
+           + "   * @param dslContext the {@link org.jooq.DSLContext} of the transaction.\n"
+           + "   * @param entity     the entity, or a child of it.\n   */\n"
+           + "  public static void deleteChildren(final org.jooq.DSLContext dslContext, final " + entity
+           + " entity) {\n"
+           + children.stream().map(child -> "    dslContext.deleteFrom(" + table(child.table()) + ").where("
+                                            + field(child.table(), child.parentKey()) + ".eq(" + key
+                                            + ")).execute();\n")
+                     .collect(Collectors.joining())
+           + END_OF_METHOD;
   }
 
   /**
@@ -328,14 +357,25 @@ final class SourceWriter {
   }
 
   /**
-   * Gives the expression of the value of the column of an attribute: the attribute itself, or the value of its
-   * identifier or of its reference.
+   * Gives the expression of the value of the column of an attribute of {@code entity}: the attribute itself, or the
+   * value of its identifier or of its reference.
    *
    * @param attribute the attribute.
    * @return the expression, on {@code entity}.
    */
   private static String value(final Attribute attribute) {
-    final String getter = "entity." + attribute.getter() + "()";
+    return value(attribute, "entity");
+  }
+
+  /**
+   * Gives the expression of the value of the column of an attribute of an entity held by a variable.
+   *
+   * @param attribute the attribute.
+   * @param variable  the name of the variable holding the entity.
+   * @return the expression, on the variable.
+   */
+  private static String value(final Attribute attribute, final String variable) {
+    final String getter = variable + "." + attribute.getter() + "()";
     return switch (attribute.kind()) {
       case IDENTIFIER -> "ch.varani.vorm.Id.valueOf(" + getter + ")";
       case REF -> "ch.varani.vorm.Ref.valueOf(" + getter + ")";
@@ -438,7 +478,65 @@ final class SourceWriter {
            + "   * @param dslContext the {@link org.jooq.DSLContext} of the transaction.\n" + keyDoc
            + "   * @return the entity, or nothing if no row has this key.\n   */\n"
            + "  protected final " + optional + " findById(final org.jooq.DSLContext dslContext, " + parameters + ") {\n"
-           + "    return findOne(dslContext, " + condition + ");\n  }\n\n}\n";
+           + "    return findOne(dslContext, " + condition + ");\n  }\n\n"
+           + typeChange() + "}\n";
+  }
+
+  /**
+   * Writes the change of subtype of an entity of an inheritance group, into the entity of the repository: the rows of
+   * the children of the root are deleted, then the new entity, built from the former one, is persisted with the same
+   * identifier, in one transaction; the deferred triggers of the group check the result at the commit.
+   *
+   * @return the source of the two {@code changeType}, or nothing for an entity of no inheritance group.
+   */
+  private String typeChange() {
+    final EntityModel root = model.isChild() ? parent : model;
+    if (root.children().isEmpty()) {
+      return "";
+    }
+    return """
+          /**
+           * Changes the type of an entity of the inheritance group of {@link %1$s} into {@link %2$s}, in a
+           * transaction of its own: the rows of its former children are deleted, then the entity of the new type is
+           * persisted, with the same identifier.
+           *
+           * @param entity the entity, persisted, of any type of the group.
+           * @param into   builds the entity of the new type from the former one, keeping its identifier.
+           * @return the entity of the new type, persisted.
+           * @throws IllegalArgumentException if the entity is not persisted, or if the new one has another \
+        identifier.
+           */
+          public final %2$s changeType(final %1$s entity,
+              final java.util.function.Function<? super %1$s, ? extends %2$s> into) {
+            return persistenceContext().produceInTransaction(dslContext -> changeType(dslContext, entity, into));
+          }
+
+          /**
+           * Changes the type of an entity of the inheritance group of {@link %1$s} into {@link %2$s}, inside the
+           * transaction of the caller.
+           *
+           * @param dslContext the {@link org.jooq.DSLContext} of the transaction.
+           * @param entity     the entity, persisted, of any type of the group.
+           * @param into       builds the entity of the new type from the former one, keeping its identifier.
+           * @return the entity of the new type, persisted.
+           * @throws IllegalArgumentException if the entity is not persisted, or if the new one has another \
+        identifier.
+           */
+          protected final %2$s changeType(final org.jooq.DSLContext dslContext, final %1$s entity,
+              final java.util.function.Function<? super %1$s, ? extends %2$s> into) {
+            final %2$s changed = into.apply(entity);
+            final Object identifier = %3$s;
+            if (identifier == null || !identifier.equals(%4$s)) {
+              throw new IllegalArgumentException("the type of an entity changes only once it is persisted,"
+                                                 + " and keeps its identifier");
+            }
+            %5$s.deleteChildren(dslContext, entity);
+            persist(dslContext, changed);
+            return changed;
+          }
+
+        """.formatted(root.entity().getQualifiedName(), entity, value(root.primaryKey().getFirst()),
+                      value(root.primaryKey().getFirst(), "changed"), root.metamodel());
   }
 
 }

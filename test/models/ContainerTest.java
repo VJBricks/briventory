@@ -145,8 +145,8 @@ class ContainerTest extends J5WithApplication {
   }
 
   /**
-   * A persisted {@link SharedContainer} migrated to an administrator becomes a {@link PrivateContainer} with the same
-   * identifier, and is no longer listed among the shared containers.
+   * A persisted {@link SharedContainer} changed into a {@link PrivateContainer} of an administrator
+   * ({@code changeType}) keeps its identifier, and is no longer listed among the shared containers.
    */
   @Test
   void sharedToPrivateMigration() {
@@ -154,7 +154,8 @@ class ContainerTest extends J5WithApplication {
     final SharedContainer sharedContainer = new SharedContainer(containerType).setLockers(List.of(newLocker()));
     sharedContainersRepository.persist(sharedContainer);
     final Id<Container> idSharedContainer = sharedContainer.getId();
-    final PrivateContainer privateContainer = privateContainersRepository.migrate(sharedContainer, account);
+    final PrivateContainer privateContainer = privateContainersRepository.changeType(
+        sharedContainer, container -> new PrivateContainer(container, account));
     assertNotNull(privateContainer);
     assertEquals(idSharedContainer, privateContainer.getId());
     assertFalse(holds(sharedContainersRepository.findAll(), idSharedContainer));
@@ -162,8 +163,8 @@ class ContainerTest extends J5WithApplication {
   }
 
   /**
-   * A persisted {@link PrivateContainer} of an administrator migrated to a {@link SharedContainer} keeps its
-   * identifier, and is no longer listed among the private containers.
+   * A persisted {@link PrivateContainer} of an administrator changed into a {@link SharedContainer}
+   * ({@code changeType}) keeps its identifier, and is no longer listed among the private containers.
    */
   @Test
   void privateToSharedMigration() {
@@ -172,7 +173,8 @@ class ContainerTest extends J5WithApplication {
         .setLockers(List.of(newLocker()));
     privateContainersRepository.persist(privateContainer);
     final Id<Container> idPrivateContainer = privateContainer.getId();
-    final SharedContainer sharedContainer = sharedContainersRepository.migrate(privateContainer);
+    final SharedContainer sharedContainer =
+        sharedContainersRepository.changeType(privateContainer, SharedContainer::new);
     assertNotNull(sharedContainer);
     assertEquals(idPrivateContainer, sharedContainer.getId());
     assertTrue(holds(sharedContainersRepository.findAll(), idPrivateContainer));

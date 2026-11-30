@@ -613,8 +613,110 @@ class VormProcessorTest {
     }
 
     /**
+     * The scenario of the change of subtype in the family of {@code Shape}: a circle becomes a square through the
+     * repository of the square, then a circle again through the repository of the parent; a new entity of another
+     * identifier, or an entity not persisted, is refused.
+     */
+    private static final String SHAPE_CHANGE_SCENARIO = """
+        package app;
+        import ch.varani.vorm.OptionalRef;
+        import ch.varani.vorm.Ref;
+        public final class ShapeChangeScenario {
+          private static Square square(final Shape shape, final int side) {
+            final Square square = new Square();
+            square.setId(shape.getId());
+            square.setColour(shape.getColour());
+            square.setWidget(shape.getWidget());
+            square.setGadget(shape.getGadget());
+            square.setSide(side);
+            return square;
+          }
+          private static String refused(final Runnable change) {
+            try {
+              change.run();
+              return "accepted";
+            } catch (final IllegalArgumentException e) {
+              return "refused";
+            }
+          }
+          public String run(final ch.varani.vorm.PersistenceContext context) {
+            final WidgetsRepository widgets = new WidgetsRepository(context);
+            final GadgetsRepository gadgets = new GadgetsRepository(context);
+            final ShapesRepository shapes = new ShapesRepository(context, widgets, gadgets);
+            final CirclesRepository circles = new CirclesRepository(context, widgets, gadgets);
+            final SquaresRepository squares = new SquaresRepository(context, widgets, gadgets);
+            final Widget widget = new Widget();
+            widget.setName("base");
+            widget.setDimension((short) 1);
+            widget.setWeight(1.0);
+            widgets.persist(widget);
+            final Circle circle = new Circle();
+            circle.setColour("green");
+            circle.setWidget(Ref.of(widget.getId()));
+            circle.setGadget(OptionalRef.empty());
+            circle.setRadius(5);
+            circles.persist(circle);
+            final Square square = squares.changeType(circle, shape -> square(shape, 7));
+            final Shape read = shapes.findById(circle.getId()).orElseThrow();
+            final String asSquare = read.getClass().getSimpleName() + ":" + read.getColour() + ":"
+                                    + ((Square) read).getSide() + ":" + circles.findById(circle.getId()).isPresent();
+            final String otherKey = refused(() -> squares.changeType(square, shape -> square(new Circle(), 1)));
+            final String unpersisted = refused(() -> squares.changeType(new Circle(), shape -> square(shape, 1)));
+            final Shape back = shapes.changeType(square, shape -> {
+              final Circle again = new Circle();
+              again.setId(shape.getId());
+              again.setColour("yellow");
+              again.setWidget(shape.getWidget());
+              again.setGadget(shape.getGadget());
+              again.setRadius(2);
+              return again;
+            });
+            final Shape last = shapes.findById(circle.getId()).orElseThrow();
+            final String asCircle = last.getClass().getSimpleName() + ":" + last.getColour() + ":"
+                                    + ((Circle) last).getRadius() + ":" + squares.findById(circle.getId()).isPresent();
+            shapes.delete(back);
+            return asSquare + " / " + otherKey + " / " + unpersisted + " / " + asCircle + " / "
+                   + shapes.findAll().size();
+          }
+        }
+        """;
+
+    /**
+     * The change of subtype of a partition: the generated {@code changeType} of a child, and of the parent, deletes
+     * the row of the former child and writes the entity of the new type with the same identifier (its parent row
+     * updated); it refuses a new entity of another identifier, and an entity not persisted.
+     *
+     * @param directory the directory of the compilation.
+     * @throws Exception if the compilation cannot run or the scenario fails.
+     */
+    @Test
+    @DisplayName("the change of subtype of a partition")
+    void changeOfSubtype(@TempDir final Path directory) throws Exception {
+      final Compilation compilation = compile(directory, "app.Widget", WIDGET, "app.WidgetsRepository",
+                                              WIDGETS_REPOSITORY, "app.Gadget", GADGET, "app.GadgetsRepository",
+                                              GADGETS_REPOSITORY, "app.Shape", SHAPE, "app.Circle", CIRCLE,
+                                              "app.Square", SQUARE,
+                                              "app.ShapesRepository", shapeRepository("ShapesRepository"),
+                                              "app.CirclesRepository", shapeRepository("CirclesRepository"),
+                                              "app.SquaresRepository", shapeRepository("SquaresRepository"),
+                                              "app.ShapeChangeScenario", SHAPE_CHANGE_SCENARIO);
+
+      assertThat(compilation.errors()).isEmpty();
+      assertThat(compilation.warnings()).isEmpty();
+      assertThat(compilation.generatedSource("app.Shape_"))
+          .contains("public static void deleteChildren(final org.jooq.DSLContext dslContext, final app.Shape entity)");
+      assertThat(compilation.generatedSource("app.SquaresRepositoryBase"))
+          .contains("public final app.Square changeType(final app.Shape entity,\n"
+                    + "      final java.util.function.Function<? super app.Shape, ? extends app.Square> into)");
+      assertThat(compilation.generatedSource("app.WidgetsRepositoryBase")).doesNotContain("changeType");
+      assertThat(run(compilation, "app.ShapeChangeScenario"))
+          .isEqualTo("Square:green:7:false / refused / refused / Circle:yellow:2:false / 0");
+    }
+
+    /**
      * {@code Vehicle}, a concrete parent of a disjunction: a vehicle without child and a truck are persisted through
-     * the repository of the parent, read polymorphically, and deleted.
+     * the repository of the parent, read polymorphically, changed into a truck and into a vehicle without child
+     * ({@code changeType}), and deleted.
      *
      * @param directory the directory of the compilation.
      * @throws Exception if the compilation cannot run or the scenario fails.
@@ -648,9 +750,25 @@ class VormProcessorTest {
                   + vehicle.getName() + (vehicle instanceof Truck t ? ":" + t.getLoad() : ""))
                   .collect(java.util.stream.Collectors.joining(", "));
               final int trucksFound = trucks.findAll().size();
-              vehicles.delete(car);
-              trucks.delete(lorry);
-              return read + " / " + trucksFound + " / " + vehicles.findAll().size();
+              final Truck van = trucks.changeType(car, vehicle -> {
+                final Truck truck = new Truck();
+                truck.setId(vehicle.getId());
+                truck.setName("van");
+                truck.setLoad(3);
+                return truck;
+              });
+              final Vehicle plain = vehicles.changeType(lorry, vehicle -> {
+                final Vehicle same = new Vehicle();
+                same.setId(vehicle.getId());
+                same.setName(vehicle.getName());
+                return same;
+              });
+              final String changed = vehicles.findById(van.getId()).orElseThrow().getClass().getSimpleName() + ":"
+                  + vehicles.findById(plain.getId()).orElseThrow().getClass().getSimpleName() + ":"
+                  + trucks.findAll().size();
+              vehicles.delete(van);
+              vehicles.delete(plain);
+              return read + " / " + trucksFound + " / " + changed + " / " + vehicles.findAll().size();
             }
           }
           """;
@@ -673,7 +791,8 @@ class VormProcessorTest {
 
       assertThat(compilation.errors()).isEmpty();
       assertThat(compilation.warnings()).isEmpty();
-      assertThat(run(compilation, "app.VehicleScenario")).isEqualTo("Vehicle:car, Truck:lorry:10 / 1 / 0");
+      assertThat(run(compilation, "app.VehicleScenario"))
+          .isEqualTo("Vehicle:car, Truck:lorry:10 / 1 / Truck:Vehicle:1 / 0");
     }
 
   }

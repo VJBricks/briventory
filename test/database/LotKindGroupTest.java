@@ -1,16 +1,20 @@
 package database;
 
+import ch.varani.vorm.PersistenceContext;
+import ch.varani.vorm.testkit.InheritanceGroupContract;
 import jupiter.CommitRefusals;
 import jupiter.J5WithApplication;
 import org.jooq.DSLContext;
+import org.jooq.Table;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-import java.util.LinkedList;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 import static jooq.Tables.COLOR;
 import static jooq.Tables.DESIGN;
@@ -31,13 +35,16 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * ({@code trg_inheritance_group_lot_kind}) and the partition {@code {official_set, moc}} of {@code set}
  * ({@code trg_inheritance_group_set_kind}), both enforced at the commit by the generic function
  * {@code trgfunc_check_inheritance_group}, and the content of a set and of a minifigure, counted by positive amounts.
+ * Besides its own tests, it runs the inheritance test contract of vORM ({@link InheritanceGroupContract}) on the
+ * partition of the lots, and its nested class {@link SetKind} on the partition of the sets.
  * <p>Dependencies: the PostgreSQL database of the shared application ({@link J5WithApplication}), loaded with the
  * schema of {@code conf/database}. The rows are written through {@link BriventoryDB}, in transactions (Invariant 2).
- * Each test writes a colour, a design and its mold of its own, named after a UUID, and the lots it needs, and deletes
+ * Each test writes a colour, a design and its mold of its own, named after a UUID (and, for the parts of the
+ * contract, an alternative mold each), and the lots it needs, and deletes
  * them all afterwards.</p>
  */
 @DisplayName("Lots and their kinds")
-class LotKindGroupTest extends J5WithApplication {
+class LotKindGroupTest extends J5WithApplication implements InheritanceGroupContract {
 
   // *******************************************************************************************************************
   // Constants
@@ -62,8 +69,11 @@ class LotKindGroupTest extends J5WithApplication {
   private long idDesign;
   /** The current mold of the design of the current test. */
   private String moldId;
-  /** The lots committed by the current test, in the order of their creation. */
-  private final List<Long> lots = new LinkedList<>();
+  /**
+   * The lots committed by the current test, in the order of their creation; the scenarios of the contract, run
+   * concurrently, add theirs.
+   */
+  private final List<Long> lots = new CopyOnWriteArrayList<>();
 
   // *******************************************************************************************************************
   // Set up & tear down
@@ -96,6 +106,56 @@ class LotKindGroupTest extends J5WithApplication {
       dslContext.deleteFrom(DESIGN).where(DESIGN.ID.eq(idDesign)).execute();
       dslContext.deleteFrom(COLOR).where(COLOR.ID.eq(idColor)).execute();
     });
+  }
+
+  // *******************************************************************************************************************
+  // InheritanceGroupContract Implementation
+  // *******************************************************************************************************************
+
+  /** {@inheritDoc} */
+  @Override
+  public PersistenceContext persistenceContext() {
+    return briventoryDB;
+  }
+
+  /** {@inheritDoc} */
+  @Override
+  public Table<?> parent() {
+    return LOT;
+  }
+
+  /** {@inheritDoc} */
+  @Override
+  public String trigger() {
+    return LOT_KIND;
+  }
+
+  /** {@inheritDoc} */
+  @Override
+  public Object insertParent(final DSLContext dslContext) {
+    return insertLot(dslContext);
+  }
+
+  /**
+   * {@inheritDoc} A part is of the colour of the test and of an alternative mold of its own (the scenarios run
+   * concurrently, and a part is unique by its colour and its mold); a set is an official one.
+   */
+  @Override
+  public void insertChild(final DSLContext dslContext, final Table<?> child, final Object key) {
+    if (child.equals(PART)) {
+      final String alternative = UUID.randomUUID().toString();
+      dslContext.insertInto(MOLD, MOLD.ID_DESIGN, MOLD.MOLD_ID, MOLD.ALTERNATIVE)
+                .values(idDesign, alternative, true)
+                .execute();
+      dslContext.insertInto(PART, PART.ID_LOT, PART.ID_COLOR, PART.ID_DESIGN, PART.MOLD_ID)
+                .values((Long) key, idColor, idDesign, alternative)
+                .execute();
+    } else if (child.equals(SET)) {
+      insertSet(dslContext, (Long) key);
+      insertOfficialSet(dslContext, (Long) key);
+    } else {
+      InheritanceGroupContract.super.insertChild(dslContext, child, key);
+    }
   }
 
   // *******************************************************************************************************************
@@ -255,6 +315,62 @@ class LotKindGroupTest extends J5WithApplication {
                                    dslContext.insertInto(SET_LOTS, SET_LOTS.ID_SET, SET_LOTS.ID_LOT, SET_LOTS.AMOUNT)
                                              .values(idSet, idPart, 0).execute();
                                  }));
+  }
+
+  // *******************************************************************************************************************
+  // Partition of the sets
+  // *******************************************************************************************************************
+
+  /**
+   * The inheritance test contract of vORM on the partition {@code {official_set, moc}} of {@code set}: a set is a lot,
+   * itself of the kind set, written in the transaction of its own kind, and deleted with its lot.
+   */
+  @Nested
+  @DisplayName("Partition of the sets")
+  class SetKind implements InheritanceGroupContract {
+
+    /** {@inheritDoc} */
+    @Override
+    public PersistenceContext persistenceContext() {
+      return briventoryDB;
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public Table<?> parent() {
+      return SET;
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public String trigger() {
+      return SET_KIND;
+    }
+
+    /** {@inheritDoc} A lot of the kind set. */
+    @Override
+    public Object insertParent(final DSLContext dslContext) {
+      final long idLot = insertLot(dslContext);
+      insertSet(dslContext, idLot);
+      return idLot;
+    }
+
+    /** {@inheritDoc} An official set has the number of the tests. */
+    @Override
+    public void insertChild(final DSLContext dslContext, final Table<?> child, final Object key) {
+      if (child.equals(OFFICIAL_SET)) {
+        insertOfficialSet(dslContext, (Long) key);
+      } else {
+        InheritanceGroupContract.super.insertChild(dslContext, child, key);
+      }
+    }
+
+    /** {@inheritDoc} The lot of the set, which keeps the partition of the lots. */
+    @Override
+    public void deleteParent(final DSLContext dslContext, final Object key) {
+      dslContext.deleteFrom(LOT).where(LOT.ID.eq((Long) key)).execute();
+    }
+
   }
 
 }

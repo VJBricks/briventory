@@ -56,14 +56,15 @@ public final class PrivateContainer extends Container {
   }
 
   /**
-   * Creates the {@link PrivateContainer} that will replace a {@link SharedContainer}, keeping its identifier and its
-   * {@link ContainerType}. It is used to migrate the shared containers to an account.
+   * Creates the {@link PrivateContainer} that replaces a container of another kind, keeping its identifier and its
+   * {@link ContainerType}: the new type given to the change of subtype of vORM,
+   * {@code privateContainersRepository.changeType(container, shared -> new PrivateContainer(shared, account))}.
    *
-   * @param sharedContainer the {@link SharedContainer} to migrate.
+   * @param container the {@link Container} replaced, persisted.
    * @param account the {@link Account} that will own the container.
    */
-  public PrivateContainer(final SharedContainer sharedContainer, final Account account) {
-    super(sharedContainer);
+  public PrivateContainer(final Container container, final Account account) {
+    super(container);
     this.idAccount = account.getId();
   }
 
