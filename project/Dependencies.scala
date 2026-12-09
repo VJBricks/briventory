@@ -20,5 +20,5 @@ object Dependencies {
 
   /* The browsers of a Playwright client are those of its own version: it equals the Playwright version of the CI image
      (SBT_DOCKER_IMAGE of .gitlab-ci.yml), which the job test checks. */
-  lazy val playwrightVersion = "1.65.1"
+  lazy val playwrightVersion = "1.65.2"
 }
