@@ -5,8 +5,13 @@
 # The database is external to this image: its address and credentials are given by the environment (BRIVENTORY_DB_*,
 # see conf/application.conf and docker/compose.yml).
 
+# The registry of the base images: Docker Hub by default; the GitLab pipeline gives the dependency proxy of its group
+# (--build-arg DOCKER_HUB=…), which keeps a copy of each image. library/ is required: <registry>/debian is not always
+# read as an official image.
+ARG DOCKER_HUB=docker.io
+
 # Pre-build op
-FROM docker.io/library/debian:trixie-slim AS unzip
+FROM ${DOCKER_HUB}/library/debian:trixie-slim AS unzip
 
 RUN apt-get update \
     && apt-get --no-install-recommends -y install unzip \
@@ -27,7 +32,7 @@ COPY ./docker/briventory.sh .
 RUN chmod +x briventory.sh
 
 # Actual image
-FROM docker.io/library/eclipse-temurin:25-jre-noble
+FROM ${DOCKER_HUB}/library/eclipse-temurin:25-jre-noble
 
 # Given by the CI (dist, then the deployments); empty in a local build.
 ARG BRIVENTORY_VERSION

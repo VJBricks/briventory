@@ -10,6 +10,14 @@ maintainer := "briventory@varani.ch"
 organization := "ch.varani"
 version := "0.1.0-SNAPSHOT"
 
+/* The job token of a GitLab CI job, for the dependency proxy of the GitLab instance (ci/coursier-mirror.properties):
+   the dependencies of every project of the build (ThisBuild: vORM and the jOOQ generator included) are resolved through
+   it. The realm is the one of the 401 challenge of the proxy; the host is the one of the GitLab server running the
+   job, so that no host name is written in this public file. Outside the CI, nothing is added (project/credentials.sbt
+   does the same for the plugins). */
+ThisBuild / credentials ++= (for (token <- sys.env.get("CI_JOB_TOKEN"); host <- sys.env.get("CI_SERVER_HOST"))
+  yield Credentials("GitLab dependencies", host, "gitlab-ci-token", token)).toSeq
+
 /* The database schema version this application works with (the database_revision of the configuration table). */
 lazy val databaseVersion = SettingKey[String]("databaseVersion", "The compatible database version.")
   .withRank(KeyRanks.Invisible)
